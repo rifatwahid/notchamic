@@ -47,6 +47,11 @@ final class Settings: ObservableObject {
         }
     }
 
+    /// Dashboard cards that are turned off. The others show up when they have something to show.
+    @Published var hiddenCards: Set<String> {
+        didSet { defaults.set(hiddenCards.sorted(), forKey: "hiddenCards") }
+    }
+
     @Published private(set) var launchAtLogin: Bool
 
     private init() {
@@ -66,6 +71,7 @@ final class Settings: ObservableObject {
         powerAlerts = defaults.bool(forKey: "powerAlerts")
         bluetoothAlerts = defaults.bool(forKey: "bluetoothAlerts")
         claudeAlerts = defaults.bool(forKey: "claudeAlerts")
+        hiddenCards = Set(defaults.stringArray(forKey: "hiddenCards") ?? [])
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }
 

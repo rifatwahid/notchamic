@@ -30,6 +30,7 @@ struct NotchShape: Shape {
 struct NotchHubView: View {
     @ObservedObject var state: NotchState
     @ObservedObject var alerts: AlertCenter
+    @ObservedObject var layout: HubLayout
     let models: HubModels
     let onDragEntered: () -> Void
     let onOpenSettings: () -> Void
@@ -37,8 +38,12 @@ struct NotchHubView: View {
 
     private var geometry: NotchGeometry { state.geometry }
     private var size: CGSize {
-        if state.isExpanded { return NotchGeometry.contentSize }
+        if state.isExpanded { return expandedSize }
         return alerts.current == nil ? geometry.notchSize : geometry.alertSize
+    }
+
+    private var expandedSize: CGSize {
+        CGSize(width: layout.width(for: state.page, geometry: geometry), height: NotchGeometry.contentSize.height)
     }
 
     /// The black shape is out, as the dashboard or as an alert.
@@ -56,7 +61,8 @@ struct NotchHubView: View {
             }
             if state.isExpanded {
                 expandedContent
-                    .frame(width: NotchGeometry.contentSize.width, height: NotchGeometry.contentSize.height, alignment: .top)
+                    .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
+                    .animation(spring, value: expandedSize)
                     .transition(.opacity.animation(.easeOut(duration: 0.18).delay(0.1)))
             }
         }
@@ -111,7 +117,7 @@ struct NotchHubView: View {
         VStack(spacing: 0) {
             header
             pageContent
-                .padding(.horizontal, 22)
+                .padding(.horizontal, HubLayout.padding)
                 .padding(.top, 4)
                 .padding(.bottom, 18)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -121,12 +127,15 @@ struct NotchHubView: View {
     private var header: some View {
         let pages = NotchPage.allCases
         return HStack(spacing: 0) {
+            // Next to the camera, so they stay under the pointer when a page has another width.
             HStack(spacing: 4) {
                 ForEach(pages) { page in pageButton(page) }
             }
-            .padding(.leading, 26)
+            .frame(width: NotchGeometry.tabsWidth)
+            .padding(.trailing, geometry.headerGap)
+            .frame(width: expandedSize.width / 2, alignment: .trailing)
 
-            Spacer(minLength: geometry.hasNotch ? geometry.notchSize.width + 24 : 20)
+            Spacer(minLength: 0)
 
             HStack(spacing: 10) {
                 BatteryBadge(battery: models.battery)
@@ -174,10 +183,11 @@ struct NotchHubView: View {
                 notes: models.notes,
                 pomodoro: models.focus.pomodoro,
                 ai: models.ai,
+                layout: layout,
                 onOpenAI: { state.page = .ai }
             )
         case .ai:
-            AIView(store: models.ai)
+            AIView(store: models.ai, layout: layout)
         case .tools:
             ToolsView(
                 stats: models.stats,
@@ -185,10 +195,11 @@ struct NotchHubView: View {
                 reminders: models.reminders,
                 clocks: models.clocks,
                 clipboard: models.clipboard,
+                layout: layout,
                 onDismiss: onClose
             )
         case .extras:
-            ExtrasView(devices: models.devices, downloads: models.downloads)
+            ExtrasView(devices: models.devices, downloads: models.downloads, layout: layout)
         case .clipboard:
             ClipboardTab(store: models.clipboard)
         case .files:

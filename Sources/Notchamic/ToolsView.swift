@@ -10,15 +10,16 @@ struct ToolsView: View {
     @ObservedObject var reminders: RemindersStore
     @ObservedObject var clocks: WorldClockStore
     @ObservedObject var clipboard: ClipboardStore
+    @ObservedObject var layout: HubLayout
     let onDismiss: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            StatsCard(stats: stats).frame(width: 190)
-            ActionsCard(actions: actions, onDismiss: onDismiss).frame(width: 230)
-            RemindersCard(store: reminders).frame(minWidth: 180, maxWidth: .infinity)
-            ClocksCard(store: clocks).frame(width: 112)
-            RecentClipsCard(store: clipboard).frame(width: 150)
+        CardRow {
+            StatsCard(stats: stats).card(.stats)
+            ActionsCard(actions: actions, onDismiss: onDismiss).card(.actions)
+            if layout.shows(.reminders, on: .tools) { RemindersCard(store: reminders).card(.reminders) }
+            ClocksCard(store: clocks).card(.clocks)
+            if layout.shows(.clips, on: .tools) { RecentClipsCard(store: clipboard).card(.clips) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -200,7 +201,7 @@ private struct ClocksCard: View {
 
     var body: some View {
         TimelineView(.everyMinute) { context in
-            VStack(alignment: .leading, spacing: 6) {
+            VStack(alignment: .leading, spacing: 5) {
                 caption("Time")
                 Text(context.date.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: 20, weight: .semibold, design: .rounded))
@@ -281,12 +282,13 @@ private struct RecentClipsCard: View {
 struct ExtrasView: View {
     @ObservedObject var devices: DeviceBatteries
     @ObservedObject var downloads: DownloadsStore
+    @ObservedObject var layout: HubLayout
 
     var body: some View {
-        HStack(spacing: 10) {
-            WindowsCard().frame(width: 300)
-            DevicesCard(devices: devices).frame(minWidth: 200, maxWidth: .infinity)
-            DownloadsCard(store: downloads).frame(width: 300)
+        CardRow {
+            WindowsCard().card(.windows)
+            if layout.shows(.devices, on: .extras) { DevicesCard(devices: devices).card(.devices) }
+            if layout.shows(.downloads, on: .extras) { DownloadsCard(store: downloads).card(.downloads) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -304,7 +306,7 @@ private struct WindowsCard: View {
                         Image(systemName: layout.symbol)
                             .font(.system(size: 17))
                             .frame(maxWidth: .infinity)
-                            .frame(height: 40)
+                            .frame(height: 36)
                             .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.08)))
                     }
                     .buttonStyle(.plain)

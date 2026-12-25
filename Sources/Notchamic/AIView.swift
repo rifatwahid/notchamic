@@ -4,13 +4,14 @@ import SwiftUI
 /// AI page: Claude Code and Codex usage read from local logs, plus app shortcuts.
 struct AIView: View {
     @ObservedObject var store: AIUsageStore
+    @ObservedObject var layout: HubLayout
 
     var body: some View {
-        HStack(spacing: 10) {
-            ClaudeCard(store: store).frame(width: 330)
-            CodexCard(store: store).frame(minWidth: 200, maxWidth: .infinity)
-            ModelsCard(store: store).frame(width: 196)
-            AIAppsCard().frame(width: 150)
+        CardRow {
+            ClaudeCard(store: store).card(.claude)
+            if layout.shows(.codex, on: .ai) { CodexCard(store: store).card(.codex) }
+            if layout.shows(.models, on: .ai) { ModelsCard(store: store).card(.models) }
+            AIAppsCard().card(.apps)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -349,20 +350,27 @@ struct AISummaryCard: View {
     let onOpen: () -> Void
 
     var body: some View {
+        let rows = [store.hasClaudeData, store.hasCodexData, store.isGeminiRunning].filter { $0 }.count
         // Three rows only fit the card's height with tighter spacing.
-        VStack(alignment: .leading, spacing: store.isGeminiInstalled ? 6 : 9) {
+        VStack(alignment: .leading, spacing: rows > 2 ? 6 : 9) {
             HStack {
                 caption("AI usage")
                 Spacer()
                 Image(systemName: "chevron.right").font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
             }
-            claudeRow
-            codexRow
-            if store.isGeminiInstalled { geminiRow }
+            if store.hasClaudeData { claudeRow }
+            if store.hasCodexData { codexRow }
+            if store.isGeminiRunning { geminiRow }
             Spacer(minLength: 0)
-            Text(store.planUsage == nil ? "Claude limit is an estimate" : "Opening usage in Claude updates the %")
-                .font(.system(size: 8))
-                .foregroundStyle(Color.white.opacity(0.35))
+            // Room is left when a service is not used, with two rows for either the week or the hint.
+            let daily = store.claude?.daily ?? []
+            let showsWeek = rows < 3 && daily.contains { $0.tokens > 0 }
+            if showsWeek { WeekBars(daily: daily) }
+            if store.hasClaudeData, store.planUsage?.isFresh() != true, rows != 2 || !showsWeek {
+                Text(store.planUsage == nil ? "Claude limit is an estimate" : "Opening usage in Claude updates the %")
+                    .font(.system(size: 8))
+                    .foregroundStyle(Color.white.opacity(0.35))
+            }
         }
         .card()
         .contentShape(Rectangle())

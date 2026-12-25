@@ -297,6 +297,11 @@ final class AIUsageStore: ObservableObject {
 
     nonisolated static let geminiBundleID = "com.google.GeminiMacOS"
 
+    var hasClaudeData: Bool { planUsage != nil || (hasClaudeLogs && claude.map { $0.week > 0 } ?? true) }
+    var hasCodexData: Bool { hasCodexLogs && codex.map { $0.week > 0 || !$0.limits.isEmpty } ?? false }
+    /// The dashboard's card has at least one line.
+    var hasSummary: Bool { hasClaudeData || hasCodexData || isGeminiRunning }
+
     private let claudeScanner = ClaudeLogScanner()
     private let codexScanner = CodexLogScanner()
     private var records: [ClaudeRecord] = []

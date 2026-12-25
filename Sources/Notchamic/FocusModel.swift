@@ -136,6 +136,9 @@ final class PomodoroModel: ObservableObject {
         completedToday = defaults.string(forKey: "pomodoroDay") == today ? defaults.integer(forKey: "pomodoroCount") : 0
     }
 
+    /// Nobody is using the timer: a fresh focus round that has not been started.
+    var isIdle: Bool { phase == .focus && !isRunning && remaining == TimeInterval(phase.minutes * 60) }
+
     var progress: Double {
         1 - remaining / Double(phase.minutes * 60)
     }

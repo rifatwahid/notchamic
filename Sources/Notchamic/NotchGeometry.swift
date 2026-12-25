@@ -38,8 +38,10 @@ enum SimulatedDisplay: String {
 
 /// Where the notch hub sits on a display.
 struct NotchGeometry {
-    /// Size of the expanded black shape.
+    /// Largest size of the expanded black shape. With few cards it is narrower.
     static let contentSize = CGSize(width: 1000, height: 232)
+    /// The row of page buttons in the header.
+    static let tabsWidth: CGFloat = CGFloat(NotchPage.allCases.count) * 38 - 4
     /// Room around the shape for the drop shadow.
     static let margin: CGFloat = 24
 
@@ -96,6 +98,9 @@ struct NotchGeometry {
         let height = alertSize.height + topInset
         return NSRect(x: screen.frame.midX - alertSize.width / 2, y: screen.frame.maxY - height, width: alertSize.width, height: height)
     }
+
+    /// From the middle of the screen to the page buttons. macOS widens its island while something plays.
+    var headerGap: CGFloat { max(notchSize.width / 2 + 12, hasIsland ? 96 : 24) }
 
     var expandedFrame: NSRect {
         let width = Self.contentSize.width + Self.margin * 2

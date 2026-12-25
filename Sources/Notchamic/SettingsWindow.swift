@@ -86,6 +86,24 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            GroupBox("Dashboard cards") {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(spacing: 18) {
+                        ForEach(HubCard.optional, id: \.card) { entry in
+                            Toggle(entry.title, isOn: Binding(
+                                get: { !settings.hiddenCards.contains(entry.card.rawValue) },
+                                set: { isOn in
+                                    if isOn { settings.hiddenCards.remove(entry.card.rawValue) } else { settings.hiddenCards.insert(entry.card.rawValue) }
+                                }
+                            ))
+                        }
+                    }
+                    Text("Cards without anything to show hide by themselves.").font(.caption).foregroundStyle(.secondary)
+                }
+                .padding(8)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             GroupBox("Alerts that drop out of the notch") {
                 VStack(alignment: .leading, spacing: 10) {
                     Toggle("Charger connected or removed, and low battery", isOn: $settings.powerAlerts)

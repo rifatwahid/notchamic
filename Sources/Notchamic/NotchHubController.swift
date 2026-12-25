@@ -26,6 +26,7 @@ final class NotchHubController {
     private var outsideSince: Date?
 
     private let settings = Settings.shared
+    private lazy var layout = HubLayout(models: models)
     private lazy var deviceAlerts = DeviceAlerts(alerts: models.alerts)
     private lazy var claudeActivity = ClaudeActivity(alerts: models.alerts)
 
@@ -38,6 +39,7 @@ final class NotchHubController {
         let view = NotchHubView(
             state: state,
             alerts: models.alerts,
+            layout: layout,
             models: models,
             onDragEntered: { [weak self] in self?.dragEntered() },
             onOpenSettings: { [weak self] in self?.openSettings() },
@@ -176,7 +178,7 @@ final class NotchHubController {
     /// The visible black shape in screen coordinates, with a little slack.
     private var hubRect: NSRect {
         let frame = state.geometry.screen.frame
-        let size = NotchGeometry.contentSize
+        let size = CGSize(width: layout.width(for: state.page, geometry: state.geometry), height: NotchGeometry.contentSize.height)
         let height = size.height + state.geometry.topInset
         return NSRect(x: frame.midX - size.width / 2, y: frame.maxY - height, width: size.width, height: height + 60)
             .insetBy(dx: -10, dy: 0)
@@ -231,6 +233,7 @@ final class NotchHubController {
         isSticky = sticky
         panel.setFrame(state.geometry.expandedFrame, display: true)
         panel.ignoresMouseEvents = false
+        layout.setExpanded(true)
         state.isExpanded = true
         models.alerts.isBlocked = true
         startWatchingPointer()
@@ -247,6 +250,7 @@ final class NotchHubController {
         isArmed = false
         hoverTicks = 0
         state.isExpanded = false
+        layout.setExpanded(false)
         models.alerts.isBlocked = false
         stopWatchingPointer()
         removeMonitors()

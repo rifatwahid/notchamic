@@ -11,15 +11,28 @@ struct DashboardView: View {
     @ObservedObject var notes: NotesStore
     @ObservedObject var pomodoro: PomodoroModel
     @ObservedObject var ai: AIUsageStore
+    @ObservedObject var layout: HubLayout
     let onOpenAI: () -> Void
 
     var body: some View {
-        HStack(spacing: 10) {
-            MusicCard(music: music).frame(width: 232)
-            AgendaCard(store: calendar).frame(width: 172)
-            AISummaryCard(store: ai, onOpen: onOpenAI).frame(width: 196)
-            NotesCard(store: notes).frame(minWidth: 140, maxWidth: .infinity)
-            TimerCard(model: pomodoro).frame(width: 140)
+        // Only the cards that have something to show.
+        CardRow {
+            ForEach(layout.cards[.home] ?? [], id: \.self) { card in
+                switch card {
+                case .music: MusicCard(music: music).card(card)
+                case .agenda: AgendaCard(store: calendar).card(card)
+                case .ai: AISummaryCard(store: ai, onOpen: onOpenAI).card(card)
+                case .note: NotesCard(store: notes).card(card)
+                case .timer: TimerCard(model: pomodoro).card(card)
+                case .start: StartCard(layout: layout, pomodoro: pomodoro, isAlone: layout.cards[.home]?.count == 1).card(card)
+                default: EmptyView()
+                }
+            }
+        }
+        .overlay {
+            if layout.cards[.home]?.isEmpty == true {
+                Text("Nothing to show right now.").font(.system(size: 12)).foregroundStyle(.secondary)
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -270,10 +283,46 @@ private struct AgendaCard: View {
     }
 }
 
+// MARK: Start
+
+/// Small buttons for the note and the timer while neither is in use.
+private struct StartCard: View {
+    @ObservedObject var layout: HubLayout
+    @ObservedObject var pomodoro: PomodoroModel
+    let isAlone: Bool
+
+    var body: some View {
+        let row = isAlone ? AnyLayout(HStackLayout(spacing: HubLayout.spacing)) : AnyLayout(VStackLayout(spacing: HubLayout.spacing))
+        row {
+            if layout.offersNote {
+                tile("square.and.pencil", "New note", nil) { layout.openNote() }
+            }
+            if layout.offersTimer {
+                tile("timer", "Start focus", pomodoro.completedToday > 0 ? "\(pomodoro.completedToday) done today" : "25 minutes") { pomodoro.start() }
+            }
+        }
+    }
+
+    private func tile(_ symbol: String, _ title: String, _ detail: String?, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(Color.brand)
+                Text(title).font(.system(size: 11, weight: .semibold))
+                if let detail { Text(detail).font(.system(size: 9)).foregroundStyle(.secondary) }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.07)))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
 // MARK: Notes
 
 private struct NotesCard: View {
     @ObservedObject var store: NotesStore
+    @FocusState private var isFocused: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -290,9 +339,12 @@ private struct NotesCard: View {
                 TextEditor(text: $store.text)
                     .font(.system(size: 12))
                     .scrollContentBackground(.hidden)
+                    .focused($isFocused)
             }
         }
         .card()
+        // An empty note is only here because it was just opened to write.
+        .onAppear { if store.text.isEmpty { DispatchQueue.main.async { isFocused = true } } }
     }
 }
 
