@@ -22,9 +22,9 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
   <img src="docs/images/notchamic-demo.webp" alt="Animation: the island opens into a dashboard, then shows AI limits, tools and the clipboard, drops alerts, tucks menu bar icons away and turns into a notch" width="100%">
 </picture>
 
-<sub>An illustration with made-up data. [Screenshots of the app](#on-your-mac) are below.</sub>
+<sub>An illustration with made-up data. [Screenshots of the real app](#screenshots) are below.</sub>
 
-[What it does](#what-it-does) · [Install](#install) · [Using it](#using-it) · [Permissions](#permissions) · [Help](#help) · [Build](#build-it-yourself)
+[What it does](#what-it-does) · [Screenshots](#screenshots) · [Install](#install) · [Using it](#using-it) · [Permissions](#permissions) · [Help](#help) · [Build](#build-it-yourself)
 
 </div>
 
@@ -71,15 +71,57 @@ They fold away by themselves. Rest the pointer on one to keep it. Each kind has 
 
 Icons that don't fit disappear behind the camera. Tuck the ones you rarely need away and reach them with one click.
 
-## On your Mac
+## Screenshots
 
-| Dynamic Island | Notch |
-|:---:|:---:|
-| <img src="docs/images/dashboard-island.png" alt="The dashboard floating around a Dynamic Island" width="400"> | <img src="docs/images/dashboard-notch.png" alt="The dashboard hanging from a notch" width="400"> |
+The real app, filled with sample content. Click a picture to see it larger.
 
-The red outline marks the camera. On a screen without either, the dashboard hangs from the top edge.
+### Dashboard on a Dynamic Island
 
-<div align="center"><img src="docs/images/alert.png" alt="An alert below the camera: Claude needs you" width="560"></div>
+Music, your next meeting, AI usage, a quick note and the focus timer. It floats around the island.
+
+<img src="docs/images/app-dashboard-island.webp" alt="The dashboard around a Dynamic Island, with music, next meeting, AI usage, a note and a focus timer" width="100%">
+
+### Dashboard on a notch
+
+The same dashboard, grown out of the notch. On a screen without either, it hangs from the top edge.
+
+<img src="docs/images/app-dashboard-notch.webp" alt="The same dashboard hanging from a notch" width="100%">
+
+### AI limits
+
+How much of your Claude and Codex limits is used, with tokens per day and per model.
+
+<img src="docs/images/app-ai-limits.webp" alt="Claude and Codex limits as bars, tokens per day, models and shortcuts to the apps" width="100%">
+
+### Tools
+
+System load, quick actions, reminders, world clocks and your latest copies.
+
+<img src="docs/images/app-tools.webp" alt="System meters, quick actions, reminders, world clocks and recent clips" width="100%">
+
+### Windows, devices and downloads
+
+Move the window you were using, check your batteries and find what you just downloaded.
+
+<img src="docs/images/app-windows-devices.webp" alt="Window layouts, batteries of Bluetooth devices and recent downloads" width="100%">
+
+### Clipboard history
+
+Search what you copied, pin what you need often, and click to copy it again.
+
+<img src="docs/images/app-clipboard.webp" alt="A searchable list of copied text, with one pinned" width="100%">
+
+### File tray
+
+Drop files and links here, then drag them out or AirDrop them all.
+
+<img src="docs/images/app-file-tray.webp" alt="Files and a link waiting in the tray" width="100%">
+
+### Alerts
+
+They drop out of the notch and fold away by themselves.
+
+<img src="docs/images/app-alerts.webp" alt="Three alerts: Claude needs you, charger connected, and AirPods Pro connected" width="100%">
 
 ## Install
 
