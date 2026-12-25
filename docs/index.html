@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notchamic: a dashboard for your Mac's notch or Dynamic Island</title>
+<meta name="description" content="Rest the pointer on your Mac's notch or Dynamic Island and get your music, AI usage, next meeting, a note and a focus timer. Free and open source.">
+<meta name="theme-color" content="#f7f5ff" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#110d1f" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Notchamic">
+<meta property="og:description" content="A dashboard for your Mac's notch or Dynamic Island. Free and open source.">
+<meta property="og:url" content="https://rifatwahid.github.io/notchamic/">
+<meta property="og:image" content="https://rifatwahid.github.io/notchamic/images/social.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://rifatwahid.github.io/notchamic/">
+<link rel="icon" type="image/svg+xml" href="images/logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="top">
+  <a class="brand" href="#main"><img src="images/logo.svg" alt="" width="32" height="32">Notchamic</a>
+  <nav aria-label="Main">
+    <a href="#features">Features</a>
+    <a href="#install">Install</a>
+    <a href="#privacy">Privacy</a>
+    <a href="https://github.com/rifatwahid/notchamic">GitHub</a>
+  </nav>
+</header>
+
+<main id="main">
+  <section class="hero">
+    <h1>Put your notch to&nbsp;work.</h1>
+    <p class="lead">Rest the pointer on your Mac's notch or Dynamic Island. Your music, AI usage, next meeting, a note and a focus timer drop out of it. Move away and they're gone.</p>
+    <p class="cta">
+      <a class="button" href="https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg">Download for Mac</a>
+      <a class="link" href="https://github.com/rifatwahid/notchamic">View the source</a>
+    </p>
+    <p class="fine">Free and open source. macOS 14 or later.</p>
+  </section>
+
+  <section class="demo" aria-label="Try it">
+    <div class="screen" id="screen" data-kind="island">
+      <div class="menubar" aria-hidden="true">
+        <span class="left"><b>Finder</b><span>File</span><span>Edit</span><span>View</span></span>
+        <span class="right"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span id="clock">9:41</span></span>
+      </div>
+
+      <p class="hint" aria-hidden="true">Point at the camera, or tap it</p>
+
+      <div class="island" id="island" data-state="open">
+        <button class="hit" id="hit" type="button" aria-expanded="true" aria-controls="dash"><span class="vh">Open or close the dashboard</span></button>
+
+        <div class="alert" id="alert" aria-live="polite">
+          <span class="a-icon" id="a-icon"></span>
+          <span><b id="a-title"></b><small id="a-text"></small></span>
+        </div>
+
+        <div class="tabs" aria-hidden="true"><span><b>Dashboard</b><i>AI</i><i>Tools</i><i>Clipboard</i></span><span>64%</span></div>
+
+        <div class="dash" id="dash">
+          <div class="cards">
+            <div class="card music">
+              <div class="song"><span class="cover" aria-hidden="true"></span><div><small>YouTube</small><b>Paper Lanterns</b><span>The Night Ferry</span></div></div>
+              <div class="bar"><i id="bar"></i></div>
+              <div class="times"><span id="now">1:12</span><span>3:48</span></div>
+              <button type="button" class="play" id="play" aria-label="Pause"></button>
+            </div>
+            <div class="card meet"><h3>Next</h3><b>Design review</b><span>14:30, in 25 min</span></div>
+            <div class="card ai"><h3>AI usage</h3>
+              <div class="row"><b>Claude Code</b><em>34%</em></div><div class="bar blue"><i style="width:34%"></i></div><span>5-hour limit, 21% weekly</span>
+              <div class="row"><b>Codex</b><em>12%</em></div><div class="bar blue"><i style="width:12%"></i></div></div>
+            <div class="card note"><h3><label for="note">Quick note</label></h3><textarea id="note" placeholder="What's on your mind?"></textarea></div>
+            <div class="card focus"><h3>Focus</h3><div class="ring" id="ring"><b id="left">25:00</b></div><button type="button" id="focus">Start</button></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <fieldset>
+        <legend>Your Mac has</legend>
+        <label><input type="radio" name="kind" value="island" checked><span>Dynamic Island</span></label>
+        <label><input type="radio" name="kind" value="notch"><span>Notch</span></label>
+        <label><input type="radio" name="kind" value="none"><span>Neither</span></label>
+      </fieldset>
+      <div class="tries" role="group" aria-label="Show an alert">
+        <span>Drop an alert</span>
+        <button type="button" data-alert="claude">Claude</button>
+        <button type="button" data-alert="power">Charger</button>
+        <button type="button" data-alert="buds">Earbuds</button>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature" id="features">
+    <div class="text">
+      <h2>A tap on the shoulder, then gone</h2>
+      <p>A short message drops out of the camera when something needs you, and folds itself away. Rest the pointer on it to keep it, or click a Claude one to jump to Claude.</p>
+      <p>It speaks up when Claude Code is done or waiting for you, when the charger or a Bluetooth device comes and goes, and when the battery runs low. Turn off any kind you don't want.</p>
+    </div>
+    <ul class="pills" aria-label="Example alerts">
+      <li><span class="a-icon hand"></span><span><b>Claude needs you</b><small>Fix the login page</small></span></li>
+      <li><span class="a-icon bolt"></span><span><b>Charger connected</b><small>Battery at 64%</small></span></li>
+      <li><span class="a-icon buds"></span><span><b>Earbuds</b><small>Connected, L 90% and R 85%</small></span></li>
+    </ul>
+  </section>
+
+  <section class="feature flip">
+    <div class="text">
+      <h2>Know your AI limits before you hit them</h2>
+      <p>See how much of Claude's five-hour and weekly limits you have used, as the Claude app last saw them, with their age. Next to that: your tokens per day and per model for Claude Code and Codex.</p>
+      <p>Notchamic only reads files that are already on your Mac. It never asks for your account or a key.</p>
+    </div>
+    <div class="usage" role="img" aria-label="Claude Code: 34 percent of the five-hour limit and 21 percent of the weekly limit used">
+      <div class="row"><b>5-hour limit</b><em>34%</em></div><div class="bar blue"><i style="width:34%"></i></div>
+      <div class="row"><b>Weekly limit</b><em>21%</em></div><div class="bar blue"><i style="width:21%"></i></div>
+      <div class="week"><i style="--h:22%"></i><i style="--h:46%"></i><i style="--h:35%"></i><i style="--h:88%"></i><i style="--h:60%"></i><i style="--h:72%"></i><i style="--h:40%" class="today"></i></div>
+    </div>
+  </section>
+
+  <section class="feature">
+    <div class="text">
+      <h2>No more icons lost behind the camera</h2>
+      <p>Drag menu bar icons to the left of the divider and they tuck away. Click the Notchamic icon to see and use them, or hold Option and click to bring them back into the bar.</p>
+    </div>
+    <div class="tidy">
+      <div class="strip" id="strip" data-tucked="false" aria-hidden="true">
+        <span class="tuck"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18a4.500 4.500 0 0 1-.5-8.970 6 6 0 0 1 11.500 1.470A3.800 3.800 0 0 1 17.500 18Z"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.500A8 8 0 1 1 9.500 5a6.500 6.500 0 0 0 9.500 9.500Z"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="5" width="12" height="16" rx="2.500"/><path d="M9.500 3.500h5"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10a13 13 0 0 1 18 0M6.500 14a8 8 0 0 1 11 0M12 18.500h.01"/></svg><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10v4h4l5 4V6L8 10ZM17 9a4.500 4.500 0 0 1 0 6"/></svg></span><span class="divider"></span><span class="keep"><img src="images/logo.svg" alt="" width="20" height="20"><i>9:41</i></span>
+      </div>
+      <button type="button" class="quiet" id="tuck" aria-pressed="false">Tuck them away</button>
+    </div>
+  </section>
+
+  <section class="more">
+    <h2>Also in there</h2>
+    <dl>
+      <div><dt>Music controls</dt><dd>Spotify, Apple Music, and YouTube in Chrome, Brave, Edge or Orion.</dd></div>
+      <div><dt>Clipboard history</dt><dd>Search and pin what you copied. Passwords from password managers are skipped.</dd></div>
+      <div><dt>File tray</dt><dd>Drop files on the notch and pick them up again later.</dd></div>
+      <div><dt>Window layouts</dt><dd>Halves, thirds, centred, or over to the next display.</dd></div>
+      <div><dt>Text from the screen</dt><dd>Select an area and the words in it are copied.</dd></div>
+      <div><dt>Reminders and clocks</dt><dd>Tick off today's list and see the time elsewhere.</dd></div>
+      <div><dt>Colour picker</dt><dd>Copies the colour of any pixel.</dd></div>
+      <div><dt>Camera mirror</dt><dd>A quick look before the call starts.</dd></div>
+    </dl>
+  </section>
+
+  <section class="install" id="install">
+    <h2>Install it in a minute</h2>
+    <ol>
+      <li><b>Download and drag.</b> Open <a href="https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg">Notchamic.dmg</a> and drag Notchamic onto Applications.</li>
+      <li><b>Open it, and let macOS say no.</b> Notchamic isn't notarized by Apple, so the first start is blocked.</li>
+      <li><b>Click Open Anyway.</b> You'll find it in System Settings, under Privacy &amp; Security. It's only needed once.</li>
+      <li><b>Allow Accessibility.</b> That's how Notchamic finds and clicks your menu bar icons. Everything else is optional.</li>
+    </ol>
+    <p class="fine">Made for Apple silicon and Intel, macOS 14 or later. Developed on macOS 27 with a Dynamic Island. Older versions, Intel and this version on a real notch have not been tried yet, so <a href="https://github.com/rifatwahid/notchamic/issues">tell me how it goes</a>.</p>
+  </section>
+
+  <section class="privacy" id="privacy">
+    <h2>What's on your Mac stays there</h2>
+    <p>No account and no tracking. Notchamic goes online for one thing only: the cover picture of the song that's playing. Your notes, clipboard and AI logs are never sent anywhere, and you can <a href="https://github.com/rifatwahid/notchamic">read every line of the code</a>.</p>
+  </section>
+</main>
+
+<footer>
+  <p><img src="images/logo.svg" alt="" width="24" height="24"> Notchamic by <a href="https://github.com/rifatwahid">Rifat Wahid Alif</a>, under the <a href="https://github.com/rifatwahid/notchamic/blob/main/LICENSE">MIT license</a>.</p>
+</footer>
+<script src="site.js"></script>
+</body>
+</html>
