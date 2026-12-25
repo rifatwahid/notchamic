@@ -210,20 +210,22 @@ private struct CodexCard: View {
                 } else {
                     ForEach(Array(codex.limits.enumerated()), id: \.offset) { _, limit in
                         VStack(alignment: .leading, spacing: 3) {
-                            HStack {
+                            // On one line: with a line of its own, two limits make the page too tall.
+                            HStack(spacing: 5) {
                                 Text(limit.label).font(.system(size: 10, weight: .semibold))
-                                Spacer()
+                                if let reset = limit.resetsAt {
+                                    HStack(spacing: 3) {
+                                        Text("resets in")
+                                        Text(reset, style: .relative)
+                                    }
+                                    .font(.system(size: 9))
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(1)
+                                }
+                                Spacer(minLength: 0)
                                 Text("\(Int(limit.usedPercent))%").font(.system(size: 10)).foregroundStyle(.secondary)
                             }
                             UsageBar(fraction: limit.usedPercent / 100, height: 5)
-                            if let reset = limit.resetsAt {
-                                HStack(spacing: 3) {
-                                    Text("resets in")
-                                    Text(reset, style: .relative)
-                                }
-                                .font(.system(size: 9))
-                                .foregroundStyle(.secondary)
-                            }
                         }
                     }
                 }
