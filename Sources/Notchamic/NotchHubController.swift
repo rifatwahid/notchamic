@@ -98,6 +98,9 @@ final class NotchHubController {
             center.addObserver(forName: Notification.Name("notchamic.debug.back10"), object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.models.music.skip(by: -10) }
             }
+            center.addObserver(forName: Notification.Name("notchamic.debug.hiding"), object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { Settings.shared.iconHiding.toggle() }
+            }
             center.addObserver(forName: Notification.Name("notchamic.debug.tray"), object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.manager.dropdown.toggle() }
             }

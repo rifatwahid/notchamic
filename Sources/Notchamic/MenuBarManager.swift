@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 
 /// Owns Notchamic's two status items and the collapse/expand behaviour.
 ///
@@ -24,6 +25,7 @@ final class MenuBarManager: NSObject {
     private var collapseTimer: Timer?
     private var mouseMonitor: Any?
     private var dragMonitor: Any?
+    private var hidingChange: AnyCancellable?
     private var collapseTask: Task<Void, Never>?
 
     lazy var hub = NotchHubController(manager: self)
@@ -38,12 +40,25 @@ final class MenuBarManager: NSObject {
         toggleItem.autosaveName = "notchamic.toggle"
         dividerItem.autosaveName = "notchamic.divider"
         configureItems()
+        dividerItem.isVisible = settings.iconHiding
+    }
+
+    /// Without hiding there is no divider, and nothing may stay folded away.
+    private func applyHidingSetting() {
+        dropdown.hide()
+        setCollapsed(false)
+        dividerItem.isVisible = settings.iconHiding
+        rebuildMenu()
+        if settings.iconHiding { setCollapsed(true) }
     }
 
     func start() {
         // Give AppKit a moment to lay the items out before checking their order.
         hub.start()
         watchForDraggedIcons()
+        hidingChange = settings.$iconHiding.removeDuplicates().dropFirst()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in MainActor.assumeIsolated { self?.applyHidingSetting() } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
             if self.settings.collapseOnLaunch {
@@ -83,14 +98,16 @@ final class MenuBarManager: NSObject {
 
     private func rebuildMenu() {
         menu.removeAllItems()
-        let reveal = NSMenuItem(
-            title: isCollapsed ? "Show Hidden Items in Menu Bar" : "Hide Items",
-            action: #selector(toggleCollapsedFromMenu),
-            keyEquivalent: ""
-        )
-        reveal.target = self
-        menu.addItem(reveal)
-        menu.addItem(.separator())
+        if settings.iconHiding {
+            let reveal = NSMenuItem(
+                title: isCollapsed ? "Show Hidden Items in Menu Bar" : "Hide Items",
+                action: #selector(toggleCollapsedFromMenu),
+                keyEquivalent: ""
+            )
+            reveal.target = self
+            menu.addItem(reveal)
+            menu.addItem(.separator())
+        }
 
         let settingsItem = NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ",")
         settingsItem.target = self
@@ -115,7 +132,7 @@ final class MenuBarManager: NSObject {
     func setCollapsed(_ collapsed: Bool) {
         cancelCollapseTimer()
         if collapsed {
-            guard !isCollapsed, canCollapse else { return }
+            guard settings.iconHiding, !isCollapsed, canCollapse else { return }
             if MenuBarScanner.hasMenuBarAgent {
                 collapseByOverflow()
                 return
@@ -258,6 +275,9 @@ final class MenuBarManager: NSObject {
 
         if isSecondary {
             showMenu(from: sender)
+        } else if !settings.iconHiding {
+            // No hidden icons to list, so the icon opens the dashboard.
+            hub.togglePinned()
         } else if event?.modifierFlags.contains(.option) == true {
             dropdown.hide()
             hub.collapse()

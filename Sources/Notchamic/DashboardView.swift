@@ -51,7 +51,7 @@ func caption(_ text: String) -> some View {
     Text(text.uppercased())
         .font(.system(size: 9, weight: .bold))
         .tracking(0.6)
-        .foregroundStyle(Color.white.opacity(0.4))
+        .foregroundStyle(Color.white.opacity(0.55))
 }
 
 // MARK: Music
@@ -82,7 +82,7 @@ private struct MusicCard: View {
                                 Text(music.sourceLabel.uppercased())
                                     .font(.system(size: 8, weight: .bold))
                                     .tracking(0.6)
-                                    .foregroundStyle(Color.white.opacity(0.4))
+                                    .foregroundStyle(Color.white.opacity(0.55))
                             }
                             Text(music.title).font(.system(size: 13, weight: .bold)).lineLimit(2)
                             Text(music.artist).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
@@ -331,7 +331,7 @@ private struct NotesCard: View {
                 if store.text.isEmpty {
                     Text("What's on your mind?")
                         .font(.system(size: 12))
-                        .foregroundStyle(Color.white.opacity(0.3))
+                        .foregroundStyle(Color.white.opacity(0.45))
                         .padding(.top, 8)
                         .padding(.leading, 5)
                         .allowsHitTesting(false)

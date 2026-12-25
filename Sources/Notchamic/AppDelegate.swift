@@ -18,9 +18,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             MainActor.assumeIsolated { self?.applyHotkeySetting() }
         }
 
-        // First run: walk the user through the two permissions.
+        // First run: walk the user through the two permissions. Hiding icons does not work without them.
         let seenKey = "hasSeenWelcome"
-        if !UserDefaults.standard.bool(forKey: seenKey) || !Permissions.accessibilityGranted {
+        if !UserDefaults.standard.bool(forKey: seenKey) || (Settings.shared.iconHiding && !Permissions.accessibilityGranted) {
             UserDefaults.standard.set(true, forKey: seenKey)
             SettingsWindowController.shared.show()
         }

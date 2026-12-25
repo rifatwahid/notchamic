@@ -91,7 +91,7 @@ struct IslandAlertView: View {
             if alert.action != nil {
                 Image(systemName: "chevron.right")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Color.white.opacity(0.35))
+                    .foregroundStyle(Color.white.opacity(0.5))
             }
         }
         .padding(.horizontal, 20)

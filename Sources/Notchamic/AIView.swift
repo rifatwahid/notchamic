@@ -274,7 +274,7 @@ private struct ModelsCard: View {
                 Spacer(minLength: 0)
                 Text("Input + output tokens. Cache is not counted.")
                     .font(.system(size: 8))
-                    .foregroundStyle(Color.white.opacity(0.35))
+                    .foregroundStyle(Color.white.opacity(0.5))
             } else {
                 Text("No model data yet.").font(.system(size: 11)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -369,7 +369,7 @@ struct AISummaryCard: View {
             if store.hasClaudeData, store.planUsage?.isFresh() != true, rows != 2 || !showsWeek {
                 Text(store.planUsage == nil ? "Claude limit is an estimate" : "Opening usage in Claude updates the %")
                     .font(.system(size: 8))
-                    .foregroundStyle(Color.white.opacity(0.35))
+                    .foregroundStyle(Color.white.opacity(0.5))
             }
         }
         .card()

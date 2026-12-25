@@ -188,7 +188,7 @@ private struct ClipRow: View {
             Button { store.remove(entry) } label: {
                 Image(systemName: "xmark")
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.4))
+                    .foregroundStyle(Color.white.opacity(0.55))
             }
             .buttonStyle(.plain)
             .help("Remove")

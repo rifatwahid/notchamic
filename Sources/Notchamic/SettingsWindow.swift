@@ -8,7 +8,10 @@ final class SettingsWindowController {
 
     func show() {
         if window == nil {
-            let hosting = NSHostingController(rootView: SettingsView())
+            // As tall as the settings, but never taller than the screen: then they scroll.
+            let ideal = NSHostingController(rootView: SettingsView()).view.fittingSize.height
+            let room = (NSScreen.main?.visibleFrame.height ?? 800) - 60
+            let hosting = NSHostingController(rootView: ScrollView { SettingsView() }.frame(width: 520, height: min(ideal, room)))
             let window = NSWindow(contentViewController: hosting)
             window.title = "Notchamic"
             window.styleMask = [.titled, .closable, .fullSizeContentView]
@@ -54,7 +57,7 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     PermissionRow(
                         title: "Accessibility",
-                        detail: "Finds your menu bar icons and clicks them for you. Required.",
+                        detail: settings.iconHiding ? "Finds your menu bar icons and clicks them for you, and moves windows." : "Only for the window layouts.",
                         granted: permissions.accessibility,
                         grant: {
                             Permissions.requestAccessibility()
@@ -75,20 +78,37 @@ struct SettingsView: View {
                 .padding(8)
             }
 
-            GroupBox("How to hide icons") {
+            GroupBox("Menu bar icons") {
                 VStack(alignment: .leading, spacing: 8) {
-                    step("1", "Hold ⌘ and drag icons in the menu bar to the **left** of the ┃ divider.")
-                    step("2", "Click the Notchamic menu bar icon to see everything that is hidden.")
-                    step("3", "Rest the pointer on the notch for your dashboard: music, next meeting, AI usage, notes and a focus timer.")
-                    step("⌥", "⌥-click the Notchamic menu bar icon to expand the hidden icons in the bar instead.")
+                    Toggle("Hide menu bar icons with Notchamic", isOn: $settings.iconHiding)
+                    if Settings.macOSHidesIcons {
+                        Text("macOS already tucks away icons that don't fit, behind its « button. Turn this on to choose yourself which icons are hidden.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    if settings.iconHiding {
+                        Divider().padding(.vertical, 2)
+                        step("1", "Hold ⌘ and drag icons in the menu bar to the **left** of the ┃ divider.")
+                        step("2", "Click the Notchamic menu bar icon to see everything that is hidden.")
+                        step("⌥", "⌥-click the Notchamic menu bar icon to expand the hidden icons in the bar instead.")
+                        Toggle("Hide icons as soon as Notchamic starts", isOn: $settings.collapseOnLaunch).padding(.top, 4)
+                        Picker("Re-hide expanded icons after", selection: $settings.autoCollapseSeconds) {
+                            Text("Never").tag(0.0)
+                            Text("5 seconds").tag(5.0)
+                            Text("10 seconds").tag(10.0)
+                            Text("30 seconds").tag(30.0)
+                        }
+                        .frame(maxWidth: 320)
+                    }
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            GroupBox("Dashboard cards") {
+            GroupBox("Dashboard") {
                 VStack(alignment: .leading, spacing: 10) {
-                    HStack(spacing: 18) {
+                    HStack(spacing: 14) {
                         ForEach(HubCard.optional, id: \.card) { entry in
                             Toggle(entry.title, isOn: Binding(
                                 get: { !settings.hiddenCards.contains(entry.card.rawValue) },
@@ -96,9 +116,16 @@ struct SettingsView: View {
                                     if isOn { settings.hiddenCards.remove(entry.card.rawValue) } else { settings.hiddenCards.insert(entry.card.rawValue) }
                                 }
                             ))
+                            .fixedSize()
                         }
                     }
-                    Text("Cards without anything to show hide by themselves.").font(.caption).foregroundStyle(.secondary)
+                    .font(.system(size: 12))
+                    Text("Rest the pointer on the notch or island to open it. Cards without anything to show hide by themselves.").font(.caption).foregroundStyle(.secondary)
+                    HStack(spacing: 10) {
+                        Text("Background")
+                        Slider(value: $settings.transparency, in: 0...1) {} minimumValueLabel: { Text("Black") } maximumValueLabel: { Text("See-through") }
+                            .frame(maxWidth: 360)
+                    }
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -120,16 +147,8 @@ struct SettingsView: View {
                         get: { settings.launchAtLogin },
                         set: { settings.setLaunchAtLogin($0) }
                     ))
-                    Toggle("Hide icons as soon as Notchamic starts", isOn: $settings.collapseOnLaunch)
                     Toggle("Open the notch when the pointer rests on it", isOn: $settings.hoverEnabled)
                     Toggle("Open the notch with ⌃⌥N", isOn: $settings.hotkeyEnabled)
-                    Picker("Re-hide expanded icons after", selection: $settings.autoCollapseSeconds) {
-                        Text("Never").tag(0.0)
-                        Text("5 seconds").tag(5.0)
-                        Text("10 seconds").tag(10.0)
-                        Text("30 seconds").tag(30.0)
-                    }
-                    .frame(maxWidth: 320)
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)

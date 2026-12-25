@@ -31,6 +31,8 @@ struct NotchHubView: View {
     @ObservedObject var state: NotchState
     @ObservedObject var alerts: AlertCenter
     @ObservedObject var layout: HubLayout
+    @ObservedObject private var settings = Settings.shared
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     let models: HubModels
     let onDragEntered: () -> Void
     let onOpenSettings: () -> Void
@@ -59,12 +61,18 @@ struct NotchHubView: View {
                     .padding(.top, geometry.alertTopSpace)
                     .transition(.opacity.animation(.easeOut(duration: 0.15).delay(0.08)))
             }
-            if state.isExpanded {
-                expandedContent
-                    .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
-                    .animation(spring, value: expandedSize)
-                    .transition(.opacity.animation(.easeOut(duration: 0.18).delay(0.1)))
+            // Cut off at the shape, which is still growing or already shrinking while the cards fade.
+            ZStack(alignment: .top) {
+                if state.isExpanded {
+                    expandedContent
+                        .frame(width: expandedSize.width, height: expandedSize.height, alignment: .top)
+                        .animation(spring, value: expandedSize)
+                        .transition(.opacity.animation(.easeOut(duration: 0.18).delay(0.1)))
+                }
             }
+            .frame(width: size.width, height: size.height, alignment: .top)
+            .clipShape(outline)
+            .animation(spring, value: size)
         }
         .padding(.top, geometry.topInset)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -80,11 +88,32 @@ struct NotchHubView: View {
         .animation(spring, value: alerts.current?.id)
     }
 
-    private var shape: some View {
+    /// How much of the desktop shows through. Closed, the shape has to look like the notch itself.
+    private var clearness: Double { isOut && !reduceTransparency ? settings.transparency : 0 }
+
+    private var outline: NotchShape {
         NotchShape(topRadius: geometry.hasIsland ? bottomRadius : 0, bottomRadius: bottomRadius)
-            .fill(Color.black)
+    }
+
+    private var shape: some View {
+        ZStack {
+            // The shadow only falls around the shape. Below it, it would show through the glass.
+            outline.fill(Color.black)
+                .shadow(color: .black.opacity(isOut ? 0.45 : 0), radius: 18, x: 0, y: 8)
+                .mask {
+                    ZStack {
+                        Rectangle().padding(-NotchGeometry.margin * 2)
+                        outline.blendMode(.destinationOut)
+                    }
+                    .compositingGroup()
+                }
+            // Always there, so that it grows together with the shape.
+            VisualEffectBackground().clipShape(outline).opacity(clearness > 0 ? 1 : 0)
+            outline.fill(Color.black.opacity(1 - clearness))
+            // Glass needs an edge to stand out from a dark window behind it.
+            outline.stroke(Color.white.opacity(0.14 * clearness), lineWidth: 1)
+        }
             .frame(width: size.width, height: size.height)
-            .shadow(color: .black.opacity(isOut ? 0.45 : 0), radius: 18, x: 0, y: 8)
             .animation(spring, value: size)
             .opacity(isOut ? 1 : closedOpacity)
             .animation(fade, value: isOut)

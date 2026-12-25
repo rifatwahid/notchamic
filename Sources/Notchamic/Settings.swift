@@ -47,6 +47,19 @@ final class Settings: ObservableObject {
         }
     }
 
+    /// Notchamic's own icon hiding: the divider and the tray. From macOS 27 on, macOS tucks away icons
+    /// that do not fit by itself, so there it is off until somebody turns it on.
+    @Published var iconHiding: Bool {
+        didSet { defaults.set(iconHiding, forKey: "iconHiding") }
+    }
+
+    static let macOSHidesIcons = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+
+    /// How see-through the open panel is, from 0 (black) to 1 (only blurred).
+    @Published var transparency: Double {
+        didSet { defaults.set(transparency, forKey: "transparency") }
+    }
+
     /// Dashboard cards that are turned off. The others show up when they have something to show.
     @Published var hiddenCards: Set<String> {
         didSet { defaults.set(hiddenCards.sorted(), forKey: "hiddenCards") }
@@ -63,6 +76,8 @@ final class Settings: ObservableObject {
             "powerAlerts": true,
             "bluetoothAlerts": true,
             "claudeAlerts": true,
+            "transparency": 0.7,
+            "iconHiding": !Self.macOSHidesIcons,
         ])
         autoCollapseSeconds = defaults.double(forKey: "autoCollapseSeconds")
         collapseOnLaunch = defaults.bool(forKey: "collapseOnLaunch")
@@ -71,6 +86,8 @@ final class Settings: ObservableObject {
         powerAlerts = defaults.bool(forKey: "powerAlerts")
         bluetoothAlerts = defaults.bool(forKey: "bluetoothAlerts")
         claudeAlerts = defaults.bool(forKey: "claudeAlerts")
+        iconHiding = defaults.bool(forKey: "iconHiding")
+        transparency = min(max(defaults.double(forKey: "transparency"), 0), 1)
         hiddenCards = Set(defaults.stringArray(forKey: "hiddenCards") ?? [])
         launchAtLogin = SMAppService.mainApp.status == .enabled
     }

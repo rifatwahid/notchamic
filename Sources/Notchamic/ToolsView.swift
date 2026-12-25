@@ -320,7 +320,7 @@ private struct WindowsCard: View {
             .foregroundStyle(.secondary)
             Text("Applies to the window you were using.")
                 .font(.system(size: 9))
-                .foregroundStyle(Color.white.opacity(0.35))
+                .foregroundStyle(Color.white.opacity(0.5))
             Spacer(minLength: 0)
         }
         .card()
