@@ -36,7 +36,7 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 
 ### At a glance
 
-| | |
+| Card | What it shows |
 |---|---|
 | 🎵 **Music** | Cover, title, progress and controls for Spotify, Apple Music and YouTube Music |
 | 📅 **Next meeting** | What's next and how long until it starts, with a Join button when the event has a link |
@@ -56,7 +56,7 @@ They fold away by themselves. Rest the pointer on one to keep it. Each kind has 
 
 ### Tools
 
-| | |
+| Tool | What it does |
 |---|---|
 | 📋 **Clipboard history** | Your last 60 copies, with search and pins. Skips what password managers mark as secret |
 | 📥 **File tray** | Drop files or links on the notch, then drag them out or AirDrop them later |
@@ -89,6 +89,7 @@ The red outline marks the camera. On a screen without either, the dashboard hang
 4. **Allow Accessibility** when asked.
 
 **Update:** quit Notchamic and replace the app in Applications. Your settings stay.
+
 **Remove:** quit it and delete the app.
 
 > [!NOTE]
