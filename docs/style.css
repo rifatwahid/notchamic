@@ -190,6 +190,10 @@ dd { color: var(--soft); margin: .15rem 0 0; font-size: 1rem; line-height: 1.5; 
 .install li { padding-left: .35rem; }
 .install li b { display: block; }
 .install .fine { color: inherit; max-width: 46rem; }
+.brew { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; margin-bottom: 1.8rem; font-weight: 650; }
+.brew code { flex: 0 1 auto; min-width: 0; overflow-x: auto; white-space: nowrap; background: #120c26; color: #efeaff; border-radius: 12px; padding: .7rem 1rem; font: 500 .95rem ui-monospace, "SF Mono", Menlo, monospace; }
+.brew button { border: 0; border-radius: 99px; background: #1a1232; color: #f7f5ff; font-weight: 650; font-size: .95rem; padding: .6rem 1.2rem; }
+.brew button:hover { background: #33255f; }
 
 .privacy { padding: clamp(4.5rem, 10vw, 7.5rem) 0; text-align: center; }
 .privacy p { max-width: 41rem; margin: 1.1rem auto 0; color: var(--soft); text-wrap: pretty; }

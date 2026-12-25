@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://rifatwahid.github.io/notchamic/">
 <link rel="icon" type="image/svg+xml" href="images/notchamic-logo.svg">
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -151,11 +151,16 @@
   <section class="install" id="install">
     <h2>Install it in a minute</h2>
     <ol>
-      <li><b>Download and drag.</b> Open <a href="https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg">Notchamic.dmg</a> and drag Notchamic onto Applications.</li>
+      <li><b>Download and drag.</b> Open <a href="https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg">Notchamic.dmg</a> and drag Notchamic onto Applications. Or use the Homebrew command below.</li>
       <li><b>Open it, and let macOS say no.</b> Notchamic isn't notarized by Apple, so the first start is blocked.</li>
-      <li><b>Click Open Anyway.</b> You'll find it in System Settings, under Privacy &amp; Security. It's only needed once.</li>
+      <li><b>Click Open Anyway.</b> You'll find it in System Settings, under Privacy &amp; Security. macOS may ask again after an update.</li>
       <li><b>Allow Accessibility.</b> That's how Notchamic finds and clicks your menu bar icons. Everything else is optional.</li>
     </ol>
+    <div class="brew">
+      <span>With Homebrew</span>
+      <code id="brew" tabindex="0">brew install --cask rifatwahid/tap/notchamic</code>
+      <button type="button" id="copy" aria-live="polite">Copy</button>
+    </div>
     <p class="fine">Made for Apple silicon and Intel, macOS 14 or later. Developed on macOS 27 with a Dynamic Island. Older versions, Intel and this version on a real notch have not been tried yet, so <a href="https://github.com/rifatwahid/notchamic/issues">tell me how it goes</a>.</p>
   </section>
 
@@ -168,6 +173,6 @@
 <footer>
   <p><img src="images/notchamic-logo.svg" alt="" width="24" height="24"> Notchamic by <a href="https://github.com/rifatwahid">Rifat Wahid Alif</a>, under the <a href="https://github.com/rifatwahid/notchamic/blob/main/LICENSE">MIT license</a>.</p>
 </footer>
-<script src="site.js"></script>
+<script src="site.js?v=3"></script>
 </body>
 </html>

@@ -83,14 +83,26 @@ The red outline marks the camera. On a screen without either, the dashboard hang
 
 ## Install
 
-1. **[Download Notchamic.dmg](https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg)**, open it and drag Notchamic onto Applications.
-2. **Open it.** macOS blocks it the first time, because the app is not notarized by Apple.
-3. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. You only do this once.
-4. **Allow Accessibility** when asked.
+**With [Homebrew](https://brew.sh)**
 
-**Update:** quit Notchamic and replace the app in Applications. Your settings stay.
+```bash
+brew install --cask rifatwahid/tap/notchamic
+```
 
-**Remove:** quit it and delete the app.
+**Or by hand:** [download Notchamic.dmg](https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg), open it and drag Notchamic onto Applications.
+
+**Then, either way:**
+
+1. **Open Notchamic.** macOS blocks it the first time, because the app is not notarized by Apple.
+2. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. macOS may ask for this again after an update.
+3. **Allow Accessibility** when asked.
+
+| | Homebrew | By hand |
+|---|---|---|
+| **Update** | `brew upgrade --cask notchamic` | Quit Notchamic and replace the app in Applications |
+| **Remove** | `brew uninstall --cask notchamic` | Quit it and delete the app |
+
+Your settings and notes stay in both cases. `brew uninstall --zap --cask notchamic` removes those too.
 
 > [!NOTE]
 > Developed on macOS 27 with a Dynamic Island. The notch and plain-screen layouts were checked by simulating them.
