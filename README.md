@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="Resources/logo.svg" alt="" width="96">
+<img src="docs/images/notchamic-logo.svg" alt="" width="96">
 
 # Notchamic
 
@@ -12,7 +12,7 @@
 
 [Website](https://rifatwahid.github.io/notchamic/) · [Install](#install) · [Using it](#using-it) · [Alerts](#alerts) · [Privacy](#privacy) · [Build](#build-it-yourself)
 
-<img src="docs/images/island.png" alt="The dashboard around a Dynamic Island: music, next meeting, AI usage, a note and a focus timer" width="820">
+<img src="docs/images/dashboard-island.png" alt="The dashboard around a Dynamic Island: music, next meeting, AI usage, a note and a focus timer" width="820">
 
 </div>
 
@@ -29,7 +29,7 @@ Rest the pointer on the notch or island and it opens. Move away and it is gone.
 
 | Dynamic Island | Notch |
 |:---:|:---:|
-| <img src="docs/images/island.png" alt="The dashboard floating around a Dynamic Island" width="400"> | <img src="docs/images/notch.png" alt="The dashboard hanging from a notch" width="400"> |
+| <img src="docs/images/dashboard-island.png" alt="The dashboard floating around a Dynamic Island" width="400"> | <img src="docs/images/dashboard-notch.png" alt="The dashboard hanging from a notch" width="400"> |
 
 The red outline marks the camera. On a screen without either, the dashboard hangs from the top edge.
 
