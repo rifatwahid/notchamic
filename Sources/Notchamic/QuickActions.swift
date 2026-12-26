@@ -38,6 +38,11 @@ final class QuickActions: ObservableObject {
     }
 
     func toggleDarkMode() {
+        refresh()
+        if Appearance.setDark(!darkMode) {
+            darkMode.toggle()
+            return
+        }
         AppleScript.queue.async {
             AppleScript.run("tell application \"System Events\" to tell appearance preferences to set dark mode to not dark mode")
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in MainActor.assumeIsolated { self?.refresh() } }
@@ -51,6 +56,7 @@ final class QuickActions: ObservableObject {
     }
 
     func screenshot() {
+        Settings.shared.usedScreenCapture = true
         let before = NSPasteboard.general.changeCount
         launch("/usr/sbin/screencapture", ["-ic"]) { [weak self] in
             // Unchanged after Escape.
@@ -60,6 +66,7 @@ final class QuickActions: ObservableObject {
     }
 
     func copyTextFromScreen() {
+        Settings.shared.usedScreenCapture = true
         ScreenOCR.run { [weak self] title, detail in self?.announce?("text.viewfinder", title, detail) }
     }
 

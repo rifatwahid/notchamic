@@ -70,8 +70,10 @@ private struct MusicCard: View {
                         NSWorkspace.shared.open(url)
                     }
                 }
+            } else if let app = music.needsAccess {
+                placeholder("Show what's playing?", detail: "macOS will ask if Notchamic may control \(app).", button: "Connect") { music.connect() }
             } else if music.title.isEmpty {
-                placeholder("Nothing playing", detail: music.hint ?? "Play something in Spotify, Apple Music or YouTube.", button: nil) {}
+                placeholder("Nothing playing", detail: music.hint ?? "Play something in any app.", button: nil) {}
             } else {
                 VStack(alignment: .leading, spacing: 8) {
                     HStack(alignment: .center, spacing: 10) {

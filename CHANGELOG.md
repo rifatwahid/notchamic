@@ -1,5 +1,16 @@
 # What's new
 
+## 1.0.3
+
+### New
+- **No permission questions at the start.** Notchamic opens and shows its dashboard without asking for anything. macOS only asks after you click something that needs it: your calendar, reminders, the Downloads folder, screenshots, or hiding menu bar icons.
+- **Music from any app.** Safari, podcasts and video players too, with cover and controls, and without "wants to control" questions.
+- Bluetooth alerts and dark mode no longer need a permission.
+- Covers come from macOS itself instead of the internet.
+
+### Changed
+- Hiding menu bar icons is off for new users on every macOS. If you use it already, it stays on.
+
 ## 1.0.2
 
 ### New

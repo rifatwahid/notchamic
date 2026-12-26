@@ -86,6 +86,7 @@ final class HubLayout: ObservableObject {
 
     func openReminders() {
         isAddingReminder = true
+        models.reminders.allowAccess()
         update()
     }
 
@@ -113,7 +114,7 @@ final class HubLayout: ObservableObject {
             .ai: [.claude] + (models.ai.hasCodexData ? [.codex] : []) + (models.ai.claude?.models.isEmpty == false ? [.models] : []),
             .tools: [.stats, .actions] + (models.reminders.status == .ready && (isAddingReminder || !models.reminders.items.isEmpty) ? [.reminders] : []) + [.clocks]
                 + (models.devices.devices.isEmpty ? [] : [.devices]),
-            .clipboard: [.clipboard] + (models.downloads.items.isEmpty ? [] : [.downloads]),
+            .clipboard: [.clipboard] + (models.downloads.items.isEmpty && settings.recentDownloads ? [] : [.downloads]),
         ]
         if isExpanded { new[.home] = keepingRecentlyEmptied(new[.home] ?? []) }
         if new != cards { cards = new }
@@ -123,7 +124,7 @@ final class HubLayout: ObservableObject {
         func isOn(_ card: HubCard) -> Bool { !settings.hiddenCards.contains(card.rawValue) }
         let music = models.music, calendar = models.focus.calendar
         var cards: [HubCard] = []
-        if isOn(.music), !music.title.isEmpty || music.automationDenied || music.hint != nil { cards.append(.music) }
+        if isOn(.music), !music.title.isEmpty || music.automationDenied || music.hint != nil || music.needsAccess != nil { cards.append(.music) }
         if isOn(.agenda), calendar.status == .ready, calendar.nextEvent != nil { cards.append(.agenda) }
         if isOn(.ai), models.ai.hasSummary { cards.append(.ai) }
 
@@ -137,7 +138,8 @@ final class HubLayout: ObservableObject {
         return cards
     }
 
-    var offersReminder: Bool { models.reminders.status == .ready && !shows(.reminders, on: .tools) }
+    /// Also before the access is allowed: the click asks for it.
+    var offersReminder: Bool { !shows(.reminders, on: .tools) }
     var offersNote: Bool { !settings.hiddenCards.contains(HubCard.note.rawValue) && !shows(.note, on: .home) }
     var offersTimer: Bool { !settings.hiddenCards.contains(HubCard.timer.rawValue) && !shows(.timer, on: .home) }
 

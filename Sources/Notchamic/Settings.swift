@@ -47,8 +47,8 @@ final class Settings: ObservableObject {
         }
     }
 
-    /// Notchamic's own icon hiding: the divider and the tray. From macOS 27 on, macOS tucks away icons
-    /// that do not fit by itself, so there it is off until somebody turns it on.
+    /// Notchamic's own icon hiding: the divider and the tray. Off until somebody turns it on: it needs the Accessibility
+    /// permission, and from macOS 27 on, macOS tucks away icons that do not fit by itself.
     @Published var iconHiding: Bool {
         didSet { defaults.set(iconHiding, forKey: "iconHiding") }
     }
@@ -56,6 +56,21 @@ final class Settings: ObservableObject {
     /// Keep what is copied for the clipboard page. Off, only pinned entries stay.
     @Published var clipboardHistory: Bool {
         didSet { defaults.set(clipboardHistory, forKey: "clipboardHistory") }
+    }
+
+    /// List the newest downloads. Reading that folder needs a permission, so it waits for a click.
+    @Published var recentDownloads: Bool {
+        didSet { defaults.set(recentDownloads, forKey: "recentDownloads") }
+    }
+
+    /// Ask music apps and browsers what they play, where macOS doesn't tell. Needs a permission for each of them.
+    @Published var musicScripting: Bool {
+        didSet { defaults.set(musicScripting, forKey: "musicScripting") }
+    }
+
+    /// Screenshots or text from the screen were wanted, so a missing permission for them is worth showing.
+    @Published var usedScreenCapture: Bool {
+        didSet { defaults.set(usedScreenCapture, forKey: "usedScreenCapture") }
     }
 
     /// Look once a day for a new version.
@@ -98,8 +113,17 @@ final class Settings: ObservableObject {
             "menuBarIcon": false,
             "clipboardHistory": true,
             "updateChecks": true,
-            "iconHiding": !Self.macOSHidesIcons,
+            "iconHiding": false,
         ])
+        // Versions up to 1.0.2 asked for everything at once. What people already use there stays on.
+        if defaults.bool(forKey: "hasSeenWelcome"), defaults.object(forKey: "asksOnlyWhenNeeded") == nil {
+            defaults.set(true, forKey: "recentDownloads")
+            defaults.set(true, forKey: "musicScripting")
+            if !Self.macOSHidesIcons, defaults.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["iconHiding"] == nil {
+                defaults.set(true, forKey: "iconHiding")
+            }
+        }
+        defaults.set(true, forKey: "asksOnlyWhenNeeded")
         autoCollapseSeconds = defaults.double(forKey: "autoCollapseSeconds")
         collapseOnLaunch = defaults.bool(forKey: "collapseOnLaunch")
         hotkeyEnabled = defaults.bool(forKey: "hotkeyEnabled")
@@ -111,6 +135,9 @@ final class Settings: ObservableObject {
         menuBarIcon = defaults.bool(forKey: "menuBarIcon")
         clipboardHistory = defaults.bool(forKey: "clipboardHistory")
         updateChecks = defaults.bool(forKey: "updateChecks")
+        recentDownloads = defaults.bool(forKey: "recentDownloads")
+        musicScripting = defaults.bool(forKey: "musicScripting")
+        usedScreenCapture = defaults.bool(forKey: "usedScreenCapture")
         transparency = min(max(defaults.double(forKey: "transparency"), 0), 1)
         hiddenCards = Set(defaults.stringArray(forKey: "hiddenCards") ?? [])
         launchAtLogin = SMAppService.mainApp.status == .enabled

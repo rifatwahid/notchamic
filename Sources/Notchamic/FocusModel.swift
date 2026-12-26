@@ -42,18 +42,16 @@ final class CalendarStore: ObservableObject {
 
     private let store = EKEventStore()
 
+    /// Never asks for access: that happens when the card is turned on in Settings.
     func reload() {
         switch EKEventStore.authorizationStatus(for: .event) {
         case .fullAccess:
+            // What was asked before the access was given stays empty otherwise.
+            if status != .ready { store.reset() }
             status = .ready
             load()
         case .notDetermined:
-            Task { [weak self] in
-                let granted = (try? await self?.store.requestFullAccessToEvents()) ?? false
-                guard let self else { return }
-                self.status = granted ? .ready : .denied
-                if granted { self.load() }
-            }
+            status = .unknown
         default:
             status = .denied
         }

@@ -1,7 +1,11 @@
 import AppKit
 import SwiftUI
 
-/// Now-playing and transport controls for Spotify, Apple Music and YouTube Music.
+/// Now-playing and transport controls for whatever plays on this Mac.
+///
+/// macOS tells what plays in any app, see `NowPlaying`, and that needs no permission. Everything else in here is only for
+/// macOS versions that don't: there Notchamic asks the apps themselves, after a click on "Connect", because macOS then
+/// asks the user whether Notchamic may control each of them.
 ///
 /// Spotify and Music are driven by AppleScript. YouTube Music has no desktop API, so it
 /// is read from its tab (or installed web app) in a Chromium browser or Orion: AppleScript
@@ -34,12 +38,15 @@ final class MusicController: ObservableObject {
     }
 
     enum Source: Hashable, Sendable {
+        /// Any app, as told by macOS.
+        case system(name: String, bundleID: String)
         case spotify
         case music
         case youtube(Browser)
 
         var label: String {
             switch self {
+            case .system(let name, _): return name
             case .spotify: return "Spotify"
             case .music: return "Apple Music"
             case .youtube: return "YouTube Music"
@@ -48,6 +55,7 @@ final class MusicController: ObservableObject {
 
         var appName: String {
             switch self {
+            case .system(let name, _): return name
             case .spotify: return "Spotify"
             case .music: return "Music"
             case .youtube(let browser): return browser.name
@@ -56,6 +64,7 @@ final class MusicController: ObservableObject {
 
         var bundleID: String {
             switch self {
+            case .system(_, let bundleID): return bundleID
             case .spotify: return "com.spotify.client"
             case .music: return "com.apple.Music"
             case .youtube(let browser): return browser.bundleID
@@ -82,6 +91,8 @@ final class MusicController: ObservableObject {
     @Published private(set) var isPlaying = false
     @Published private(set) var artwork: NSImage?
     @Published private(set) var automationDenied = false
+    /// The app that has to be asked, because macOS does not tell what it plays.
+    @Published private(set) var needsAccess: String?
     @Published private(set) var hint: String?
     /// Seconds into the track and total length; 0 when unknown.
     @Published private(set) var position: Double = 0
@@ -106,9 +117,15 @@ final class MusicController: ObservableObject {
         }
     }
 
+    /// "Connect" on the card. macOS asks for permission right after it.
+    func connect() {
+        Settings.shared.musicScripting = true
+        poll()
+    }
+
     // MARK: Controls
 
-    enum Command { case playPause, next, previous }
+    typealias Command = NowPlaying.Command
 
     func playPause() {
         // Core Audio reports a pause in Orion only after about 8 seconds, so show it at once.
@@ -146,13 +163,12 @@ final class MusicController: ObservableObject {
     nonisolated private static func seek(to seconds: Double, on source: Source) {
         let value = String(format: "%.1f", seconds)
         switch source {
+        case .system(_, let bundleID):
+            NowPlaying.seek(to: seconds, in: bundleID)
         case .spotify, .music:
             AppleScript.run("tell application \"\(source.appName)\" to set player position to \(value)")
         case .youtube(let browser):
-            let result = runInYouTubeTab(browser: browser, javascript: "var v=document.querySelector('video');if(v){v.currentTime=\(value)}")
-            if browser.usesSafariTerms, result == nil || result?.hasPrefix("ERR:") == true {
-                NowPlaying.seek(to: seconds, in: browser.bundleID)
-            }
+            _ = runInYouTubeTab(browser: browser, javascript: "var v=document.querySelector('video');if(v){v.currentTime=\(value)}")
         }
     }
 
@@ -168,6 +184,8 @@ final class MusicController: ObservableObject {
 
     nonisolated private static func perform(_ command: Command, on source: Source) {
         switch source {
+        case .system(_, let bundleID):
+            NowPlaying.send(command, to: bundleID)
         case .spotify, .music:
             let verb: String
             switch command {
@@ -221,21 +239,26 @@ final class MusicController: ObservableObject {
         var denied = false
         var hint: String?
         var label: String?
+        var needsAccess: String?
     }
 
     private func poll() {
         guard !isPolling else { return }
         isPolling = true
+        let mayAsk = Settings.shared.musicScripting
         queue.async {
-            let reading = Self.readAll()
+            let reading = Self.read(mayAsk: mayAsk)
             DispatchQueue.main.async { [weak self] in
                 MainActor.assumeIsolated { self?.apply(reading) }
             }
         }
     }
 
-    private func apply(_ reading: Reading) {
+    /// Without a reading everything stays as it is.
+    private func apply(_ reading: Reading?) {
         isPolling = false
+        guard let reading else { return }
+        if needsAccess != reading.needsAccess { needsAccess = reading.needsAccess }
         automationDenied = reading.denied && reading.source == nil
         hint = reading.hint
 
@@ -277,6 +300,39 @@ final class MusicController: ObservableObject {
         }
     }
 
+    /// macOS answered before, so a failure is only a hiccup. Only touched on the music queue.
+    nonisolated(unsafe) private static var systemWorks = false
+    /// A track that was paused this long ago is not what anybody is listening to.
+    nonisolated private static let forgetAfter: Double = 3_600
+
+    nonisolated private static func read(mayAsk: Bool) -> Reading? {
+        switch NowPlaying.read() {
+        case .track(let track):
+            systemWorks = true
+            guard track.playing || track.age < forgetAfter else { return Reading() }
+            var reading = Reading()
+            reading.source = .system(name: track.name ?? "", bundleID: track.bundleID)
+            reading.info = [track.playing ? "playing" : "paused", track.title, track.artist, "", String(track.position), String(track.duration)]
+            return reading
+        case .nothing:
+            systemWorks = true
+            return Reading()
+        case .unavailable:
+            if systemWorks { return nil }
+            if mayAsk { return readAll() }
+            // Offers to connect a music app, or a browser that is making sound.
+            let sources: [Source] = [.spotify, .music] + browsers.map { .youtube($0) }
+            var reading = Reading()
+            reading.needsAccess = sources.first { source in
+                NSRunningApplication.runningApplications(withBundleIdentifier: source.bundleID).contains { app in
+                    if case .youtube = source { return AudioActivity.isPlaying(pid: app.processIdentifier) }
+                    return true
+                }
+            }?.appName
+            return reading
+        }
+    }
+
     /// Prefers whichever source is actually playing, then one that merely has a track loaded.
     nonisolated private static func readAll() -> Reading {
         var sources: [Source] = [.spotify, .music]
@@ -309,6 +365,8 @@ final class MusicController: ObservableObject {
 
     nonisolated private static func readState(of source: Source) -> (info: [String]?, denied: Bool, hint: String?) {
         switch source {
+        case .system:
+            return (nil, false, nil)
         case .spotify:
             let script = """
             tell application "Spotify"
@@ -349,13 +407,6 @@ final class MusicController: ObservableObject {
     nonisolated(unsafe) private static var lastYouTubeTitle = ""
 
     nonisolated private static func readYouTube(in browser: Browser) -> (info: [String]?, denied: Bool, hint: String?) {
-        // Orion often runs without page scripting; macOS then knows the track and its position.
-        // Asked first, because the title also picks the right tab when several are open.
-        var track: NowPlaying.Track?
-        if browser.usesSafariTerms {
-            track = NowPlaying.read().flatMap { $0.belongs(to: browser.bundleID) && !$0.title.isEmpty ? $0 : nil }
-            if let track, track.playing { lastYouTubeTitle = track.title }
-        }
         let outcome = runInYouTubeTabOutcome(browser: browser, javascript: readJavaScript, preferTitle: lastYouTubeTitle)
         DebugLog.write("youtube \(browser.name): denied=\(outcome.denied) text=\(String((outcome.text ?? "nil").prefix(160)))")
         if outcome.denied { return (nil, true, nil) }
@@ -375,7 +426,7 @@ final class MusicController: ObservableObject {
                 .trimmingCharacters(in: .whitespaces)
             guard !title.isEmpty, title != "YouTube Music", title != "YouTube" else { return (nil, false, nil) }
             if browser.usesSafariTerms {
-                return readWithoutScripting(browser: browser, title: title, address: lines.count > 1 ? lines[1] : "", isMusic: isMusic, track: track)
+                return readWithoutScripting(browser: browser, title: title, address: lines.count > 1 ? lines[1] : "", isMusic: isMusic)
             }
             let hint = "\(browser.scriptingHelp) for artwork and progress."
             // Without scripting there is no way to tell whether an ordinary video plays.
@@ -404,14 +455,11 @@ final class MusicController: ObservableObject {
         return (info, false, nil)
     }
 
-    /// Orion without page scripting: the tab gives the address for the artwork and macOS's
-    /// now-playing info (`track`) the rest. If that is missing, the tab title and Core Audio
-    /// still tell what plays, but not the position.
+    /// Orion without page scripting: the tab's title and address and Core Audio tell what plays, but not the position.
     nonisolated private static func readWithoutScripting(
-        browser: Browser, title tabTitle: String, address: String, isMusic: Bool, track: NowPlaying.Track?
+        browser: Browser, title: String, address: String, isMusic: Bool
     ) -> (info: [String]?, denied: Bool, hint: String?) {
-        let title = track?.title ?? tabTitle
-        let playing = track?.playing ?? NSRunningApplication.runningApplications(withBundleIdentifier: browser.bundleID)
+        let playing = NSRunningApplication.runningApplications(withBundleIdentifier: browser.bundleID)
             .contains { AudioActivity.isPlaying(pid: $0.processIdentifier) }
         if playing { lastYouTubeTitle = title }
         if !isMusic && !playing && title != lastYouTubeTitle { return (nil, false, nil) }
@@ -419,10 +467,9 @@ final class MusicController: ObservableObject {
         let video = URLComponents(string: address)?.queryItems?.first { $0.name == "v" }?.value ?? ""
         let isPlainID = !video.isEmpty && video.allSatisfy { $0.isASCII && ($0.isLetter || $0.isNumber || $0 == "-" || $0 == "_") }
         let artwork = isPlainID ? "https://i.ytimg.com/vi/\(video)/mqdefault.jpg" : ""
-        DebugLog.write("youtube \(browser.name) without scripting: playing=\(playing) title=\(title) artwork=\(artwork) position=\(track?.position ?? 0)/\(track?.duration ?? 0)")
+        DebugLog.write("youtube \(browser.name) without scripting: playing=\(playing) title=\(title) artwork=\(artwork)")
         return ([
-            playing ? "playing" : "paused", title, track?.artist ?? "", artwork,
-            String(track?.position ?? 0), String(track?.duration ?? 0), isMusic ? "YouTube Music" : "YouTube",
+            playing ? "playing" : "paused", title, "", artwork, "0", "0", isMusic ? "YouTube Music" : "YouTube",
         ], false, nil)
     }
 
@@ -430,6 +477,8 @@ final class MusicController: ObservableObject {
 
     private func loadArtwork(for source: Source, url: String, key: String) {
         switch source {
+        case .system:
+            loadSystemCover(title: title, key: key, attempts: 4)
         case .spotify, .youtube:
             Task { [weak self] in
                 guard let image = await CoverArt.load(url), let self, self.artworkKey == key else { return }
@@ -442,6 +491,28 @@ final class MusicController: ObservableObject {
                     MainActor.assumeIsolated {
                         guard let self, self.artworkKey == key, let data, let image = NSImage(data: data) else { return }
                         self.artwork = image
+                    }
+                }
+            }
+        }
+    }
+
+    /// A new track's cover often arrives a moment after its title.
+    private func loadSystemCover(title: String, key: String, attempts: Int) {
+        queue.async {
+            let image = NowPlaying.cover(of: title).flatMap { NSImage(data: $0) }
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    guard let self, self.artworkKey == key else { return }
+                    if let image {
+                        self.artwork = image
+                    } else if attempts > 1 {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                            MainActor.assumeIsolated {
+                                guard let self, self.artworkKey == key else { return }
+                                self.loadSystemCover(title: title, key: key, attempts: attempts - 1)
+                            }
+                        }
                     }
                 }
             }

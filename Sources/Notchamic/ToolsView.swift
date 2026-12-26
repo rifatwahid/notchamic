@@ -293,11 +293,18 @@ private struct DevicesCard: View {
 /// Next to the clipboard: the newest files in Downloads.
 struct DownloadsCard: View {
     @ObservedObject var store: DownloadsStore
+    @ObservedObject private var settings = Settings.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             caption("Recent downloads")
-            if store.items.isEmpty {
+            if !settings.recentDownloads {
+                VStack(spacing: 6) {
+                    Text("macOS will ask for your Downloads folder.").font(.system(size: 10)).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                    Button("Show them here") { store.turnOn() }.controlSize(.small)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else if store.items.isEmpty {
                 Text("Nothing in Downloads.").font(.system(size: 11)).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView(.vertical, showsIndicators: false) {

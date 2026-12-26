@@ -1,7 +1,7 @@
 #!/bin/bash
-# Builds dist/Notchamic-<version>.dmg, for Apple silicon and Intel, its checksum, and the update feed docs/appcast.xml.
-# A release needs the first two and dist/Notchamic.dmg. Push the feed after the release is on GitHub: installed copies
-# download from there.
+# Builds dist/Notchamic.dmg, for Apple silicon and Intel, and the update feed docs/appcast.xml.
+# A release has only that file: its address on GitHub already holds the version. Push the feed after the release is on
+# GitHub, because installed copies download from there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -13,7 +13,6 @@ if codesign -dv build/Notchamic.app 2>&1 | grep -q "Signature=adhoc"; then
     exit 1
 fi
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
-DMG="Notchamic-$VERSION.dmg"
 
 STAGE="$(mktemp -d)"
 trap 'rm -rf "$STAGE"' EXIT
@@ -21,10 +20,7 @@ cp -R build/Notchamic.app "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 
 mkdir -p dist
-rm -f "dist/$DMG"
-hdiutil create -quiet -volname "Notchamic $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO "dist/$DMG"
-# The same file under a fixed name, for the download link on the website.
-cp "dist/$DMG" dist/Notchamic.dmg
-(cd dist && shasum -a 256 "$DMG" > "$DMG.sha256")
-echo "Built dist/$DMG"
+hdiutil create -quiet -ov -volname "Notchamic $VERSION" -srcfolder "$STAGE" -fs HFS+ -format UDZO dist/Notchamic.dmg
+echo "Built dist/Notchamic.dmg ($VERSION)"
+shasum -a 256 dist/Notchamic.dmg
 scripts/appcast.sh

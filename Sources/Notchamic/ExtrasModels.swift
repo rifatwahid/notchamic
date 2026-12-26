@@ -25,20 +25,24 @@ final class DeviceBatteries: ObservableObject {
         }
     }
 
-    /// system_profiler lists connected Bluetooth devices with their battery keys.
-    nonisolated static func read() -> [Device] {
+    /// Those that report a battery.
+    nonisolated static func read() -> [Device] { connected()?.filter { !$0.levels.isEmpty } ?? [] }
+
+    /// system_profiler lists connected Bluetooth devices with their battery keys, without the Bluetooth permission.
+    /// Nothing if it fails.
+    nonisolated static func connected() -> [Device]? {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/system_profiler")
         process.arguments = ["SPBluetoothDataType", "-json"]
         let pipe = Pipe()
         process.standardOutput = pipe
         process.standardError = Pipe()
-        guard (try? process.run()) != nil else { return [] }
+        guard (try? process.run()) != nil else { return nil }
         let data = pipe.fileHandleForReading.readDataToEndOfFile()
         process.waitUntilExit()
 
         guard let root = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
-              let sections = root["SPBluetoothDataType"] as? [[String: Any]] else { return [] }
+              let sections = root["SPBluetoothDataType"] as? [[String: Any]] else { return nil }
 
         var result: [Device] = []
         for section in sections {
@@ -51,7 +55,6 @@ final class DeviceBatteries: ObservableObject {
                             levels.append((label, value))
                         }
                     }
-                    guard !levels.isEmpty else { continue }
                     let kind = (info["device_minorType"] as? String ?? "").lowercased()
                     let symbol = kind.contains("headphone") || name.lowercased().contains("airpods") ? "airpodspro"
                         : kind.contains("keyboard") ? "keyboard"
@@ -75,7 +78,14 @@ final class DownloadsStore: ObservableObject {
 
     @Published private(set) var items: [Item] = []
 
+    /// macOS asks for access to the folder the first time, so this waits until the list is wanted.
+    func turnOn() {
+        Settings.shared.recentDownloads = true
+        refresh()
+    }
+
     func refresh() {
+        guard Settings.shared.recentDownloads else { return }
         let folder = FileManager.default.urls(for: .downloadsDirectory, in: .userDomainMask).first
         guard let folder,
               let urls = try? FileManager.default.contentsOfDirectory(

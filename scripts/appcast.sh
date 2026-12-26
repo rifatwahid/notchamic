@@ -1,5 +1,5 @@
 #!/bin/bash
-# Signs dist/Notchamic-<version>.dmg and writes docs/appcast.xml, where installed copies look for a new version.
+# Signs dist/Notchamic.dmg and writes docs/appcast.xml, where installed copies look for a new version.
 # `scripts/package.sh` runs it. Publish the release on GitHub first, then push docs/appcast.xml.
 #
 # The private key is in the login keychain of the Mac that makes the releases (Sparkle's `generate_keys --account
@@ -11,9 +11,9 @@ PLIST="${PLIST:-Resources/Info.plist}"
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$PLIST")"
 BUILD="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$PLIST")"
 MINIMUM="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$PLIST")"
-DMG="${DMG:-dist/Notchamic-$VERSION.dmg}"
+DMG="${DMG:-dist/Notchamic.dmg}"
 OUT="${OUT:-docs/appcast.xml}"
-URL="${URL:-https://github.com/rifatwahid/notchamic/releases/download/v$VERSION/Notchamic-$VERSION.dmg}"
+URL="${URL:-https://github.com/rifatwahid/notchamic/releases/download/v$VERSION/Notchamic.dmg}"
 SIGN=".build/artifacts/sparkle/Sparkle/bin/sign_update"
 
 # What is new, from the part of CHANGELOG.md about this version.

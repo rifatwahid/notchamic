@@ -40,8 +40,7 @@ final class SettingsWindowController {
 final class PermissionState: ObservableObject {
     @Published var accessibility = Permissions.accessibilityGranted
     @Published var screenRecording = Permissions.screenRecordingGranted
-    @Published var calendarRefused = Permissions.calendarRefused
-    @Published var remindersRefused = Permissions.remindersRefused
+    @Published var calendar = Permissions.calendarGranted
     private var timer: Timer?
 
     init() {
@@ -51,9 +50,8 @@ final class PermissionState: ObservableObject {
                 let accessibility = Permissions.accessibilityGranted, screenRecording = Permissions.screenRecordingGranted
                 if accessibility != self.accessibility { self.accessibility = accessibility }
                 if screenRecording != self.screenRecording { self.screenRecording = screenRecording }
-                let calendar = Permissions.calendarRefused, reminders = Permissions.remindersRefused
-                if calendar != self.calendarRefused { self.calendarRefused = calendar }
-                if reminders != self.remindersRefused { self.remindersRefused = reminders }
+                let calendar = Permissions.calendarGranted
+                if calendar != self.calendar { self.calendar = calendar }
             }
         }
     }
@@ -70,40 +68,38 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 20) {
             header
 
-            GroupBox("Permissions") {
-                VStack(alignment: .leading, spacing: 12) {
-                    if settings.iconHiding {
+            Label("Notchamic works without any permission. macOS only asks when you turn on something that needs one.", systemImage: "hand.raised")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            if settings.iconHiding || (settings.usedScreenCapture && !permissions.screenRecording) {
+                GroupBox("Permissions") {
+                    VStack(alignment: .leading, spacing: 12) {
+                        if settings.iconHiding {
+                            PermissionRow(
+                                title: "Accessibility",
+                                detail: "Finds your menu bar icons and clicks them for you. Required to hide icons.",
+                                granted: permissions.accessibility,
+                                grant: {
+                                    Permissions.requestAccessibility()
+                                    Permissions.openAccessibilitySettings()
+                                }
+                            )
+                            Divider()
+                        }
                         PermissionRow(
-                            title: "Accessibility",
-                            detail: "Finds your menu bar icons and clicks them for you. Required to hide icons.",
-                            granted: permissions.accessibility,
+                            title: "Screen Recording",
+                            detail: "Optional. For screenshots and copying text from the screen.",
+                            granted: permissions.screenRecording,
                             grant: {
-                                Permissions.requestAccessibility()
-                                Permissions.openAccessibilitySettings()
+                                Permissions.requestScreenRecording()
+                                Permissions.openScreenRecordingSettings()
                             }
                         )
-                        Divider()
                     }
-                    PermissionRow(
-                        title: "Screen Recording",
-                        detail: "Optional. For screenshots and copying text from the screen.",
-                        granted: permissions.screenRecording,
-                        grant: {
-                            Permissions.requestScreenRecording()
-                            Permissions.openScreenRecordingSettings()
-                        }
-                    )
-                    // Only after a no. Otherwise the cards ask by themselves.
-                    if permissions.calendarRefused {
-                        Divider()
-                        PermissionRow(title: "Calendar", detail: "Optional. Shows your next event.", granted: false, grant: Permissions.openCalendarSettings)
-                    }
-                    if permissions.remindersRefused {
-                        Divider()
-                        PermissionRow(title: "Reminders", detail: "Optional. Shows, adds and completes reminders.", granted: false, grant: Permissions.openRemindersSettings)
-                    }
+                    .padding(8)
                 }
-                .padding(8)
             }
 
             GroupBox("Menu bar icons") {
@@ -139,12 +135,14 @@ struct SettingsView: View {
                     HStack(spacing: 14) {
                         ForEach(HubCard.optional, id: \.card) { entry in
                             Toggle(entry.title, isOn: Binding(
-                                get: { !settings.hiddenCards.contains(entry.card.rawValue) },
+                                get: { !settings.hiddenCards.contains(entry.card.rawValue) && (entry.card != .agenda || permissions.calendar) },
                                 set: { isOn in
                                     if isOn { settings.hiddenCards.remove(entry.card.rawValue) } else { settings.hiddenCards.insert(entry.card.rawValue) }
+                                    if isOn, entry.card == .agenda { Task { await Permissions.allow(.event) } }
                                 }
                             ))
                             .fixedSize()
+                            .help(entry.card == .agenda && !permissions.calendar ? "macOS will ask for access to your calendar." : "")
                         }
                     }
                     .font(.system(size: 12))

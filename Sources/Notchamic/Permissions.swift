@@ -3,18 +3,27 @@ import ApplicationServices
 import CoreGraphics
 import EventKit
 
-/// The two permissions that macOS does not ask for by itself. Both are optional:
+/// Notchamic starts and shows its dashboard without any permission. Each of these belongs to one feature, and macOS only
+/// asks after a click on it. Keep it that way: nothing may ask at launch, or because a page was opened.
 /// - Accessibility: find other apps' menu bar items and press them, only for hiding icons.
 /// - Screen Recording: screenshots, text from the screen, and pictures of hidden icons.
+/// - Calendar and Reminders: their cards.
+/// - Downloads folder: the list next to the clipboard.
 enum Permissions {
     static var accessibilityGranted: Bool { AXIsProcessTrusted() }
     static var screenRecordingGranted: Bool { CGPreflightScreenCaptureAccess() }
-    /// macOS asks for these two only once. After a no, only System Settings can change it.
-    static var calendarRefused: Bool { isRefused(.event) }
-    static var remindersRefused: Bool { isRefused(.reminder) }
+    static var calendarGranted: Bool { EKEventStore.authorizationStatus(for: .event) == .fullAccess }
 
-    private static func isRefused(_ type: EKEntityType) -> Bool {
-        ![.fullAccess, .notDetermined].contains(EKEventStore.authorizationStatus(for: type))
+    /// Lets macOS ask. It does that only once: after a no, this opens the place in System Settings to change it.
+    @MainActor
+    static func allow(_ type: EKEntityType) async {
+        switch EKEventStore.authorizationStatus(for: type) {
+        case .fullAccess: return
+        case .notDetermined:
+            let store = EKEventStore()
+            _ = type == .event ? try? await store.requestFullAccessToEvents() : try? await store.requestFullAccessToReminders()
+        default: open("x-apple.systempreferences:com.apple.preference.security?Privacy_\(type == .event ? "Calendars" : "Reminders")")
+        }
     }
 
     static func requestAccessibility() {
@@ -32,14 +41,6 @@ enum Permissions {
 
     static func openScreenRecordingSettings() {
         open("x-apple.systempreferences:com.apple.preference.security?Privacy_ScreenCapture")
-    }
-
-    static func openCalendarSettings() {
-        open("x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars")
-    }
-
-    static func openRemindersSettings() {
-        open("x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders")
     }
 
     private static func open(_ string: String) {

@@ -1,19 +1,18 @@
 import AppKit
-import CoreBluetooth
-import IOBluetooth
+import CoreAudio
+import IOKit.hid
 import IOKit.ps
 import SwiftUI
 
 /// Alerts for the charger, a low battery and Bluetooth devices that come and go.
 /// Everything here is told by macOS; nothing is polled.
 @MainActor
-final class DeviceAlerts: NSObject {
+final class DeviceAlerts {
     private let alerts: AlertCenter
     private let settings = Settings.shared
 
     init(alerts: AlertCenter) {
         self.alerts = alerts
-        super.init()
     }
 
     func start() {
@@ -22,7 +21,6 @@ final class DeviceAlerts: NSObject {
     }
 
     // MARK: Power
-
 
     private static let lowLevels = [20, 10, 5]
     private var power: Power?
@@ -59,68 +57,88 @@ final class DeviceAlerts: NSObject {
 
     // MARK: Bluetooth
 
-    private var connectNotification: IOBluetoothUserNotification?
-    private var disconnectNotifications: [String: IOBluetoothUserNotification] = [:]
-    /// Devices that are already connected are reported right after registering.
-    private var quietUntil = Date.distantPast
+    /// The devices that were connected at the last look, by address.
+    private var connected: [String: DeviceBatteries.Device]?
+    private var look: Task<Void, Never>?
+    private var port: IONotificationPortRef?
+    private var iterators: [io_iterator_t] = []
+    private var audioListener: AudioObjectPropertyListenerBlock?
+    private static var audioDevices = AudioObjectPropertyAddress(
+        mSelector: kAudioHardwarePropertyDevices, mScope: kAudioObjectPropertyScopeGlobal, mElement: kAudioObjectPropertyElementMain
+    )
 
-    /// Asks for Bluetooth access and tells when it is known. See `updateBluetooth`.
-    private var access: CBCentralManager?
-
-    /// macOS asks for Bluetooth access the first time, so this only runs while it is wanted.
-    /// IOBluetooth blocks the main thread until that question is answered, so CoreBluetooth
-    /// asks it first, and `centralManagerDidUpdateState` comes back here with the answer.
+    /// Being told about Bluetooth itself needs a permission. Headphones, keyboards, mice and game controllers also show up
+    /// as audio or input devices, and that is free to know. So whenever those change, the Bluetooth list is compared.
     func updateBluetooth() {
-        if settings.bluetoothAlerts, connectNotification == nil {
-            guard CBCentralManager.authorization == .allowedAlways else {
-                if CBCentralManager.authorization == .notDetermined, access == nil {
-                    access = CBCentralManager(delegate: self, queue: .main, options: [CBCentralManagerOptionShowPowerAlertKey: false])
-                }
-                return
+        if settings.bluetoothAlerts, port == nil {
+            lookForChanges(after: 0)
+            watchInputDevices()
+            let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
+                MainActor.assumeIsolated { self?.lookForChanges(after: 2) }
             }
-            access = nil
-            quietUntil = Date().addingTimeInterval(4)
-            connectNotification = IOBluetoothDevice.register(
-                forConnectNotifications: self, selector: #selector(connected(_:device:))
-            )
-        } else if !settings.bluetoothAlerts {
-            connectNotification?.unregister()
-            connectNotification = nil
-            disconnectNotifications.values.forEach { $0.unregister() }
-            disconnectNotifications = [:]
+            audioListener = listener
+            AudioObjectAddPropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &Self.audioDevices, .main, listener)
+        } else if !settings.bluetoothAlerts, let port {
+            look?.cancel()
+            connected = nil
+            iterators.forEach { IOObjectRelease($0) }
+            iterators = []
+            IONotificationPortDestroy(port)
+            self.port = nil
+            if let audioListener { AudioObjectRemovePropertyListenerBlock(AudioObjectID(kAudioObjectSystemObject), &Self.audioDevices, .main, audioListener) }
+            audioListener = nil
         }
     }
 
-    @objc private func connected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        let key = device.addressString ?? device.nameOrAddress ?? ""
-        disconnectNotifications[key]?.unregister()
-        disconnectNotifications[key] = device.register(
-            forDisconnectNotification: self, selector: #selector(disconnected(_:device:))
-        )
-        guard Date() >= quietUntil, let name = device.name, !name.isEmpty else { return }
-        // The battery levels arrive a moment after the connection.
-        Task { [weak self] in
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
-            let found = await Task.detached(priority: .utility) { DeviceBatteries.read() }.value.first { $0.name == name }
-            let levels = found?.levels.map { ($0.label.isEmpty ? "" : $0.label + " ") + "\($0.percent)%" }.joined(separator: " · ")
-            self?.alerts.post(IslandAlert(
-                symbol: found?.symbol ?? "dot.radiowaves.left.and.right", tint: .blue,
-                title: name, detail: levels.map { "Connected · " + $0 } ?? "Connected"
-            ))
+    private func watchInputDevices() {
+        guard let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
+        self.port = port
+        IONotificationPortSetDispatchQueue(port, .main)
+        let changed: IOServiceMatchingCallback = { context, iterator in
+            DeviceAlerts.drain(iterator)
+            guard let context else { return }
+            let alerts = Unmanaged<DeviceAlerts>.fromOpaque(context).takeUnretainedValue()
+            MainActor.assumeIsolated { alerts.lookForChanges(after: 2) }
+        }
+        for kind in [kIOFirstMatchNotification, kIOTerminatedNotification] {
+            var iterator: io_iterator_t = 0
+            guard IOServiceAddMatchingNotification(
+                port, kind, IOServiceMatching(kIOHIDDeviceKey), changed, Unmanaged.passUnretained(self).toOpaque(), &iterator
+            ) == KERN_SUCCESS else { continue }
+            // It only tells about new ones after the present ones were taken out.
+            Self.drain(iterator)
+            iterators.append(iterator)
         }
     }
 
-    @objc private func disconnected(_ notification: IOBluetoothUserNotification, device: IOBluetoothDevice) {
-        notification.unregister()
-        disconnectNotifications[device.addressString ?? device.nameOrAddress ?? ""] = nil
-        guard Date() >= quietUntil, let name = device.name, !name.isEmpty else { return }
-        alerts.post(IslandAlert(symbol: "dot.radiowaves.left.and.right", tint: .gray, title: name, detail: "Disconnected"))
+    nonisolated private static func drain(_ iterator: io_iterator_t) {
+        while case let service = IOIteratorNext(iterator), service != 0 { IOObjectRelease(service) }
     }
-}
 
-extension DeviceAlerts: CBCentralManagerDelegate {
-    nonisolated func centralManagerDidUpdateState(_ central: CBCentralManager) {
-        // Runs on the main queue, as asked for above.
-        MainActor.assumeIsolated { updateBluetooth() }
+    /// One device causes several changes, and its battery level comes a moment later: waits until it is quiet.
+    private func lookForChanges(after seconds: Double) {
+        look?.cancel()
+        look = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(seconds))
+            guard !Task.isCancelled else { return }
+            let found = await Task.detached(priority: .utility) { DeviceBatteries.connected() }.value
+            guard let self, let found, !Task.isCancelled else { return }
+            let now = Dictionary(found.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+            let before = self.connected
+            self.connected = now
+            guard let before else { return }
+            Self.bluetoothAlerts(from: before, to: now).forEach(self.alerts.post)
+        }
+    }
+
+    static func bluetoothAlerts(from before: [String: DeviceBatteries.Device], to now: [String: DeviceBatteries.Device]) -> [IslandAlert] {
+        let new = now.values.filter { before[$0.id] == nil }.sorted { $0.name < $1.name }.map { device in
+            let levels = device.levels.map { ($0.label.isEmpty ? "" : $0.label + " ") + "\($0.percent)%" }.joined(separator: " · ")
+            return IslandAlert(symbol: device.symbol, tint: .blue, title: device.name, detail: levels.isEmpty ? "Connected" : "Connected · " + levels)
+        }
+        let gone = before.values.filter { now[$0.id] == nil }.sorted { $0.name < $1.name }.map {
+            IslandAlert(symbol: "dot.radiowaves.left.and.right", tint: .gray, title: $0.name, detail: "Disconnected")
+        }
+        return new + gone
     }
 }

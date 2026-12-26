@@ -29,20 +29,27 @@ final class RemindersStore: ObservableObject {
 
     private let store = EKEventStore()
 
+    /// Never asks for access by itself, see `allowAccess`.
     func reload() {
         switch EKEventStore.authorizationStatus(for: .reminder) {
         case .fullAccess:
+            // What was asked before the access was given stays empty otherwise.
+            if status != .ready { store.reset() }
             status = .ready
             fetch()
         case .notDetermined:
-            Task { [weak self] in
-                let granted = (try? await self?.store.requestFullAccessToReminders()) ?? false
-                guard let self else { return }
-                self.status = granted ? .ready : .denied
-                if granted { self.fetch() }
-            }
+            status = .unknown
         default:
             status = .denied
+        }
+    }
+
+    /// Asks for access, or shows where to allow it after a no.
+    func allowAccess() {
+        guard status != .ready else { return }
+        Task { [weak self] in
+            await Permissions.allow(.reminder)
+            self?.reload()
         }
     }
 

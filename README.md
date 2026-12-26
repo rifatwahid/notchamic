@@ -37,6 +37,7 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 </div>
 
 - **Free and open source.** No account, no tracking, no subscription.
+- **No permission needed to start.** macOS only asks when you turn on something that needs one.
 - **Native.** Written in Swift, with no web view and nothing else to install.
 - **Compact.** Only cards with something to show appear, on glass you can make as clear as you like.
 - **For every Mac screen.** Notch, Dynamic Island, or neither.
@@ -47,7 +48,7 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 
 | Card | What it shows |
 |---|---|
-| 🎵 **Music** | Cover, title, progress and controls for Spotify, Apple Music and YouTube Music |
+| 🎵 **Music** | Cover, title, progress and controls for whatever is playing: Spotify, Apple Music, YouTube, podcasts and more |
 | 📅 **Next meeting** | What's next and how long until it starts, with a Join button when the event has a link |
 | ✨ **AI limits** | Claude's five-hour and weekly limits, plus tokens per day and per model for Claude Code and Codex |
 | 📝 **Quick note** | One note that is always there and saves itself |
@@ -81,7 +82,7 @@ They fold away by themselves. Rest the pointer on one to keep it. Each kind has 
 ### A tidy menu bar
 
 macOS 27 tucks away the icons that don't fit by itself, behind its « button. Notchamic can hide icons too, and lets you
-choose which ones. That is on up to macOS 26 and off from macOS 27, and one switch in Settings changes it.
+choose which ones. It is off until you turn it on in Settings.
 
 ## Screenshots
 
@@ -185,22 +186,22 @@ login, and an icon in the menu bar.
 
 ## Permissions
 
-All of them are optional, and macOS asks when a feature first needs one.
+**None to start.** Music, covers, AI limits, notes, the timer, the clipboard, the file tray, alerts and dark mode work
+without any permission. Only these ask, and only after you click them:
 
-| Permission | What it's for |
+| Click this | macOS asks for |
 |---|---|
-| Accessibility | Finding and clicking menu bar icons, only if Notchamic hides them |
-| Automation | Reading and controlling your music app or browser tab, and switching dark mode |
-| Calendar, Reminders | Your next meeting and your list |
-| Bluetooth | Alerts and battery levels of your devices |
-| Downloads folder | Recent downloads |
-| Screen Recording | Screenshots and text from the screen |
+| **Next meeting** in Settings | Calendar |
+| **Add reminder** on the Tools page | Reminders |
+| **Show them here** under Recent downloads | Downloads folder |
+| **Capture** or **Copy text** on the Tools page | Screen Recording |
+| **Hide menu bar icons with Notchamic** in Settings | Accessibility, to find and click the icons |
 
 ### Privacy
 
-Notchamic has no account and collects nothing. It goes online for two things only: the cover picture of the song that is
-playing, from the picture servers of Spotify and YouTube, and once a day the version number of the newest release, from its
-website on GitHub. You can turn the second one off in Settings. Notes, clips and settings stay on your Mac.
+Notchamic has no account and collects nothing. It goes online for one thing only: once a day it reads the version number
+of the newest release from its website on GitHub, and you can turn that off in Settings. (After **Connect**, see
+[Help](#help), it also loads covers from the picture servers of Spotify and YouTube.) Notes, clips and settings stay on your Mac.
 Claude Code and Codex logs are read there to add up usage, and never sent.
 
 The clipboard history is kept in memory only and can be turned off in Settings. Pinned entries are saved on your Mac,
@@ -209,13 +210,14 @@ unencrypted, so don't pin passwords.
 ## Help
 
 <details>
-<summary><b>The music card shows only a title, or nothing</b></summary>
+<summary><b>The music card asks me to connect my music app</b></summary>
 
-Spotify and Apple Music need the Automation permission: **System Settings → Privacy & Security → Automation**.
+macOS normally tells Notchamic what is playing in any app. If your version of macOS doesn't, Notchamic has to ask the app
+itself. Click **Connect**, and macOS asks if Notchamic may control it. That works with Spotify, Apple Music, and YouTube
+in Chrome, Brave, Edge or Orion. For the cover and progress of YouTube, also turn on **View → Developer → Allow JavaScript
+from Apple Events** in the browser (in Orion: **Develop**).
 
-YouTube Music is read from its tab or web app in Chrome, Chrome Dev, Canary, Brave, Edge or Orion. For the cover and
-progress, turn on **View → Developer → Allow JavaScript from Apple Events** in that browser (in Orion: **Develop**).
-Orion also works without it. Other browsers are not supported yet.
+A track that was paused more than an hour ago disappears from the dashboard.
 
 </details>
 
@@ -272,7 +274,7 @@ Needs only the Command Line Tools (`xcode-select --install`).
 ```bash
 scripts/build.sh            # build/Notchamic.app, for this Mac
 open build/Notchamic.app
-scripts/package.sh          # dist/Notchamic-<version>.dmg, for Apple silicon and Intel
+scripts/package.sh          # dist/Notchamic.dmg, for Apple silicon and Intel
 ```
 
 macOS ties privacy grants to the signature. Without a certificate the app is signed ad-hoc, and you have
@@ -286,7 +288,7 @@ open build/Notchamic.app --args -simulateDisplay notch    # or island, or none
 build/Notchamic.app/Contents/MacOS/Notchamic --check-displays
 ```
 
-Now-playing details for Orion come from a private macOS framework, and Claude's sessions and limits from
+What is playing and the switch for dark mode come from private macOS frameworks, and Claude's sessions and limits from
 files that Anthropic does not document. An update of either may break those parts.
 
 <details>
