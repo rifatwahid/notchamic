@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8" standalone="yes"?><!-- sparkle-sign-warning:
+IMPORTANT: This file was signed by Sparkle. Any modifications to this file requires re-signing this file with generate_appcast or sign_update! The signed signature will be embedded at the end of this file.
+--><rss xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" version="2.0">
+    <channel>
+        <title>Notchamic</title>
+        <item>
+            <title>1.0.2</title>
+            <pubDate>Sat, 26 Dec 2026 12:42:24 +0000</pubDate>
+            <link>https://rifatwahid.github.io/notchamic/</link>
+            <sparkle:version>8</sparkle:version>
+            <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+            <description sparkle:format="markdown"><![CDATA[
+### New
+- **Updates from the app.** Notchamic looks once a day for a new version and tells you in the notch. Click it to see what's new and update. Settings has a button to check right away, and a switch to turn the daily check off.
+- Settings tells you when Calendar or Reminders access was refused, and where to change it.
+
+### Fixed
+- Turning off the clipboard history also removes what it had collected. Pinned entries stay.
+- A garbled sentence about Screen Recording in Settings.]]></description>
+            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.2/Notchamic-1.0.2.dmg" type="application/octet-stream" sparkle:edSignature="AA6jUCULm79MvLXwjvXBoXtS3ufrOaeugX/iXp6dAQAXYHTJmi6pKFI4sPH0eRtu3ScKKvfJ627O8IwZ/OH8BQ==" length="4979773"></enclosure>
+        </item>
+    </channel>
+</rss><!-- sparkle-signatures:
+edSignature: MbNeJTv4KOx1ASOF0Xr8cK5RTHGhpF2xjW/ml+fQW8KzhiWS15AOCYO1HvLFam8TZGxAWMgfZ/FUONGCx0maAQ==
+length: 1692
+-->
