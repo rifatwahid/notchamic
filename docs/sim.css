@@ -208,3 +208,6 @@
   .coach { font-size: 13.500px; }
 }
 @media (prefers-reduced-motion: reduce) { .coach, .point { animation: none; } }
+
+/* Links from the README: the whole Mac in view. */
+#try { scroll-margin-top: 12px; }

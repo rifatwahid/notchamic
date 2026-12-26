@@ -349,4 +349,7 @@
   }, 1000);
   draw();
   ask();
+  // The README links here with the answer, for example ?mac=notch#try.
+  const mac = new URLSearchParams(location.search).get('mac');
+  if (['island', 'notch', 'none'].includes(mac)) start(mac);
 })();

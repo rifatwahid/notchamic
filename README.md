@@ -9,7 +9,7 @@
 Rest the pointer on it for your music, next meeting, AI limits, notes and tools. Move away and it's gone.
 
 [![Download for Mac](https://img.shields.io/badge/Download_for_Mac-7C5CFF?style=for-the-badge&logo=apple&logoColor=white)](https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg)
-[![Try it in your browser](https://img.shields.io/badge/Try_it_in_your_browser-1A1232?style=for-the-badge)](https://rifatwahid.github.io/notchamic/)
+[![Try it in your browser](https://img.shields.io/badge/Try_it_in_your_browser-1A1232?style=for-the-badge)](https://rifatwahid.github.io/notchamic/#try)
 
 [![Latest release](https://img.shields.io/github/v/release/rifatwahid/notchamic?label=release&color=7C5CFF)](https://github.com/rifatwahid/notchamic/releases/latest)
 ![macOS 14 or later](https://img.shields.io/badge/macOS-14%2B-7C5CFF)
@@ -17,12 +17,20 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 ![Made with Swift](https://img.shields.io/badge/made_with-Swift-7C5CFF)
 [![License: MIT](https://img.shields.io/badge/license-MIT-7C5CFF)](LICENSE)
 
+<a href="https://rifatwahid.github.io/notchamic/#try">
 <picture>
   <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/notchamic-demo-1.0.1-still.jpg">
   <img src="docs/images/notchamic-demo-1.0.1.webp" alt="Animation: the island opens into a dashboard, starts a focus timer, shows AI limits, tools and the clipboard, drops alerts, takes a file and turns into a notch" width="100%">
 </picture>
+</a>
 
-<sub>An illustration with made-up data. [Screenshots of the real app](#screenshots) are below.</sub>
+**What does your Mac have?** Pick one and play with Notchamic in your browser.
+
+<a href="https://rifatwahid.github.io/notchamic/?mac=island#try"><img src="docs/images/try-island.webp" alt="Try it on a Mac with a Dynamic Island" width="30%"></a>
+<a href="https://rifatwahid.github.io/notchamic/?mac=notch#try"><img src="docs/images/try-notch.webp" alt="Try it on a Mac with a notch" width="30%"></a>
+<a href="https://rifatwahid.github.io/notchamic/?mac=none#try"><img src="docs/images/try-none.webp" alt="Try it on a Mac with neither" width="30%"></a>
+
+<sub>The animation and the simulator use made-up data. [Screenshots of the real app](#screenshots) are below.</sub>
 
 [What it does](#what-it-does) · [Screenshots](#screenshots) · [Install](#install) · [Using it](#using-it) · [Permissions](#permissions) · [Help](#help) · [Build](#build-it-yourself)
 
