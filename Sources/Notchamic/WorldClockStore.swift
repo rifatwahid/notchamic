@@ -5,7 +5,7 @@ final class WorldClockStore: ObservableObject {
     nonisolated static let choices: [(city: String, id: String)] = [
         ("New York", "America/New_York"), ("Los Angeles", "America/Los_Angeles"), ("São Paulo", "America/Sao_Paulo"),
         ("London", "Europe/London"), ("Berlin", "Europe/Berlin"), ("Rome", "Europe/Rome"), ("Istanbul", "Europe/Istanbul"),
-        ("Dubai", "Asia/Dubai"), ("Dhaka", "Asia/Dhaka"), ("Mumbai", "Asia/Kolkata"), ("Singapore", "Asia/Singapore"),
+        ("Dubai", "Asia/Dubai"), ("Dhaka", "Asia/Dhaka"), ("Singapore", "Asia/Singapore"),
         ("Tokyo", "Asia/Tokyo"), ("Sydney", "Australia/Sydney"), ("UTC", "UTC"),
     ]
 
