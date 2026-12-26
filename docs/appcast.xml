@@ -4,24 +4,25 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>Notchamic</title>
         <item>
-            <title>1.0.2</title>
-            <pubDate>Sat, 26 Dec 2026 12:42:24 +0000</pubDate>
+            <title>1.0.3</title>
+            <pubDate>Sat, 26 Dec 2026 13:23:05 +0000</pubDate>
             <link>https://rifatwahid.github.io/notchamic/</link>
-            <sparkle:version>8</sparkle:version>
-            <sparkle:shortVersionString>1.0.2</sparkle:shortVersionString>
+            <sparkle:version>9</sparkle:version>
+            <sparkle:shortVersionString>1.0.3</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <description sparkle:format="markdown"><![CDATA[
 ### New
-- **Updates from the app.** Notchamic looks once a day for a new version and tells you in the notch. Click it to see what's new and update. Settings has a button to check right away, and a switch to turn the daily check off.
-- Settings tells you when Calendar or Reminders access was refused, and where to change it.
+- **No permission questions at the start.** Notchamic opens and shows its dashboard without asking for anything. macOS only asks after you click something that needs it: your calendar, reminders, the Downloads folder, screenshots, or hiding menu bar icons.
+- **Music from any app.** Safari, podcasts and video players too, with cover and controls, and without "wants to control" questions.
+- Bluetooth alerts and dark mode no longer need a permission.
+- Covers come from macOS itself instead of the internet.
 
-### Fixed
-- Turning off the clipboard history also removes what it had collected. Pinned entries stay.
-- A garbled sentence about Screen Recording in Settings.]]></description>
-            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.2/Notchamic-1.0.2.dmg" type="application/octet-stream" sparkle:edSignature="AA6jUCULm79MvLXwjvXBoXtS3ufrOaeugX/iXp6dAQAXYHTJmi6pKFI4sPH0eRtu3ScKKvfJ627O8IwZ/OH8BQ==" length="4979773"></enclosure>
+### Changed
+- Hiding menu bar icons is off for new users on every macOS. If you use it already, it stays on.]]></description>
+            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.3/Notchamic.dmg" type="application/octet-stream" sparkle:edSignature="qT1qFgpMB0djIfezCvVFb+weRgvQHif4tXiiUiIEO/LxqVNIfHd7R+H5kU3Evhczhtzc8xslyzW00x5DM62dAA==" length="5007199"></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: MbNeJTv4KOx1ASOF0Xr8cK5RTHGhpF2xjW/ml+fQW8KzhiWS15AOCYO1HvLFam8TZGxAWMgfZ/FUONGCx0maAQ==
-length: 1692
+edSignature: oU6MMp/xro3BQ1MfXZEgzc7gZ50D3FM9XXvJgFnCLjJuW0raaolGgePy7ouGbvq2GQpBy6MceLx99W29RzwtCQ==
+length: 1827
 -->
