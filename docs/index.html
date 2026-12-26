@@ -15,7 +15,8 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://rifatwahid.github.io/notchamic/">
 <link rel="icon" type="image/svg+xml" href="images/notchamic-logo.svg">
-<link rel="stylesheet" href="style.css?v=3">
+<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="sim.css?v=7">
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -41,64 +42,121 @@
     <p class="fine">Free and open source. macOS 14 or later.</p>
   </section>
 
-  <section class="demo" aria-label="Try it">
-    <div class="screen" id="screen" data-kind="island">
-      <div class="menubar" aria-hidden="true">
-        <span class="left"><b>Finder</b><span>File</span><span>Edit</span><span>View</span></span>
-        <span class="right"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span id="clock">9:41</span></span>
-      </div>
+  <section class="demo" aria-label="Try Notchamic on a simulated Mac">
+    <svg width="0" height="0" class="defs" aria-hidden="true"><defs>
+      <symbol id="i-home" viewBox="0 0 24 24"><path d="M3.500 11 12 4l8.500 7M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></symbol>
+      <symbol id="i-ai" viewBox="0 0 24 24"><path d="M10 5c.7 4 2 5.300 6 6-4 .7-5.300 2-6 6-.7-4-2-5.300-6-6 4-.7 5.300-2 6-6ZM18.500 3.500v4M16.500 5.500h4M18.500 16.500v4M16.500 18.500h4"/></symbol>
+      <symbol id="i-tools" viewBox="0 0 24 24"><path d="M14.500 6.500a4 4 0 0 1 5-3.300l-2.600 2.600 1.300 1.300 2.600-2.600a4 4 0 0 1-5.300 5L8 17a2.100 2.100 0 0 1-3-3l7.500-7.500M4 4l5 5M15 15l4.500 4.500"/></symbol>
+      <symbol id="i-clip" viewBox="0 0 24 24"><rect x="8" y="3.500" width="12" height="14" rx="2.500"/><path d="M16 17.500V18a2.500 2.500 0 0 1-2.500 2.500h-7A2.500 2.500 0 0 1 4 18V9.500A2.500 2.500 0 0 1 6.500 7H8"/></symbol>
+      <symbol id="i-tray" viewBox="0 0 24 24"><path d="M12 3.500v9M8.500 9.500 12 13l3.500-3.500M4 13v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5h-4.500a3.500 3.500 0 0 1-7 0Z"/></symbol>
+      <symbol id="i-pen" viewBox="0 0 24 24"><path d="M19 12.500V18a2.500 2.500 0 0 1-2.500 2.500H6A2.500 2.500 0 0 1 3.500 18V7.500A2.500 2.500 0 0 1 6 5h5.500M9.500 14.500l.7-3 8.300-8 2 2-8.200 8.200Z"/></symbol>
+      <symbol id="i-timer" viewBox="0 0 24 24"><path d="M12 13 8.500 9M12 4.500a8.500 8.500 0 1 1-7 3.700M12 4.500V7"/></symbol>
+      <symbol id="i-cup" viewBox="0 0 24 24"><path d="M5 9h12v5a5 5 0 0 1-5 5h-2a5 5 0 0 1-5-5ZM17 10.500h1.500a2.200 2.200 0 0 1 0 4.500H17M8 3.500v2M12 3.500v2"/></symbol>
+      <symbol id="i-moon" viewBox="0 0 24 24"><path d="M19.500 14.500A8 8 0 0 1 9.500 4.500a8 8 0 1 0 10 10Z"/></symbol>
+      <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 10v4h3l4.500 4V6L7 10ZM15 9.500a4 4 0 0 1 0 5M17.500 7a7.500 7.500 0 0 1 0 10"/></symbol>
+      <symbol id="i-shot" viewBox="0 0 24 24"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16"/><circle cx="12" cy="12" r="3.300"/></symbol>
+      <symbol id="i-text" viewBox="0 0 24 24"><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M8 9.500h8M8 12.500h8M8 15.500h5"/></symbol>
+      <symbol id="i-pick" viewBox="0 0 24 24"><path d="m13 7 4 4M14.500 5.500a2.500 2.500 0 0 1 4 4L10 18l-4.500 1.500L7 15Z"/></symbol>
+      <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.500" cy="18" r="2.500"/><circle cx="16.500" cy="16" r="2.500"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m5 8 4 4-4 4M12.500 16H19"/></symbol>
+      <symbol id="i-plug" viewBox="0 0 24 24"><path d="M9 3v5M15 3v5M6.500 8h11v3.500a5.500 5.500 0 0 1-11 0ZM12 17v4"/></symbol>
+      <symbol id="i-buds" viewBox="0 0 24 24"><path d="M7.500 4a3.800 3.800 0 0 0-1.200 7.400V18a1.700 1.700 0 0 0 3.400 0V7M16.500 4a3.800 3.800 0 0 1 1.200 7.400V18a1.700 1.700 0 0 1-3.400 0V7"/></symbol>
+      <symbol id="i-mac" viewBox="0 0 24 24"><rect x="4.500" y="5" width="15" height="10.500" rx="1.800"/><path d="M2.500 18.500h19"/></symbol>
+    </defs></svg>
 
-      <p class="hint" aria-hidden="true">Point at the camera, or tap it</p>
+    <div class="mac">
+      <div class="lid">
+        <div class="desk" id="desk" data-step="play" data-kind="island">
+          <div class="bar-top" aria-hidden="true"><span><b>Finder</b><i>File</i><i>Edit</i><i>View</i></span><span><svg><use href="#i-sound"/></svg><i id="clock">9:41</i></span></div>
 
-      <div class="island" id="island" data-state="open">
-        <button class="hit" id="hit" type="button" aria-expanded="true" aria-controls="dash"><span class="vh">Open or close the dashboard</span></button>
-
-        <div class="alert" id="alert" aria-live="polite">
-          <span class="a-icon" id="a-icon"></span>
-          <span><b id="a-title"></b><small id="a-text"></small></span>
-        </div>
-
-        <div class="tabs" aria-hidden="true"><span><b>Dashboard</b><i>AI</i><i>Tools</i><i>Clipboard</i></span><span>64%</span></div>
-
-        <div class="dash" id="dash">
-          <div class="cards">
-            <div class="card music">
-              <div class="song"><span class="cover" aria-hidden="true"></span><div><small>YouTube</small><b>Paper Lanterns</b><span>The Night Ferry</span></div></div>
-              <div class="bar"><i id="bar"></i></div>
-              <div class="times"><span id="now">1:12</span><span>3:48</span></div>
-              <button type="button" class="play" id="play" aria-label="Pause"></button>
-            </div>
-            <div class="card meet"><h3>Next</h3><b>Design review</b><span>14:30, in 25 min</span></div>
-            <div class="card ai"><h3>AI usage</h3>
-              <div class="row"><b>Claude Code</b><em>34%</em></div><div class="bar blue"><i style="width:34%"></i></div><span>5-hour limit, 21% weekly</span>
-              <div class="row"><b>Codex</b><em>12%</em></div><div class="bar blue"><i style="width:12%"></i></div></div>
-            <div class="card note"><h3><label for="note">Quick note</label></h3><textarea id="note" placeholder="What's on your mind?"></textarea></div>
-            <div class="card focus"><h3>Focus</h3><div class="ring" id="ring"><b id="left">25:00</b></div><button type="button" id="focus">Start</button></div>
+          <div class="win" id="win" aria-hidden="true">
+            <div class="win-bar"><i></i><i></i><i></i><b>claude</b></div>
+            <p><em>&gt;</em> Fix the login page</p><p class="dim">Reading login.html</p><p class="dim">Changing 2 files</p><p id="win-state">Working…</p>
           </div>
+
+          <div class="files" id="desk-files">
+            <button type="button" class="file" data-file="Trip plan.pdf" aria-label="Trip plan.pdf: put it in the file tray"><i class="page pdf"></i><span>Trip plan.pdf</span></button>
+            <button type="button" class="file" data-file="Sunset.png" aria-label="Sunset.png: put it in the file tray"><i class="page png"></i><span>Sunset.png</span></button>
+          </div>
+
+          <div class="hub" id="hub" data-state="open">
+            <div class="tabs" role="tablist" aria-label="Pages">
+              <button type="button" role="tab" data-page="home" aria-selected="true" aria-label="Dashboard"><svg><use href="#i-home"/></svg></button>
+              <button type="button" role="tab" data-page="ai" aria-selected="false" aria-label="AI limits"><svg><use href="#i-ai"/></svg></button>
+              <button type="button" role="tab" data-page="tools" aria-selected="false" aria-label="Tools"><svg><use href="#i-tools"/></svg></button>
+              <button type="button" role="tab" data-page="clip" aria-selected="false" aria-label="Clipboard and downloads"><svg><use href="#i-clip"/></svg></button>
+              <button type="button" role="tab" data-page="tray" aria-selected="false" aria-label="File tray"><svg><use href="#i-tray"/></svg></button>
+            </div>
+            <span class="batt" aria-hidden="true">64%<i></i></span>
+
+            <div class="pages" id="pages">
+              <div class="page-row" data-page="home">
+                <div class="c" id="c-music" style="--w:232"><div class="song"><span class="cover" aria-hidden="true"></span><div><small>Spotify</small><b>Paper Lanterns</b><span>The Night Ferry</span></div></div>
+                  <div class="b white"><i id="song-bar"></i></div><div class="times"><span id="now">1:12</span><span>3:48</span></div>
+                  <button type="button" class="play" id="play" aria-label="Pause"></button></div>
+                <div class="c" id="c-ai" style="--w:196"><h3>AI usage</h3><div class="r"><b>Claude Code</b><em>34%</em></div><div class="b"><i style="width:34%"></i></div><p>5-hour limit, 21% weekly</p><div class="r"><b>Codex</b><em>12%</em></div><div class="b"><i style="width:12%"></i></div></div>
+                <div class="c" id="c-note" style="--w:180" hidden><h3><label for="note">Quick note</label></h3><textarea id="note" placeholder="What's on your mind?"></textarea></div>
+                <div class="c" id="c-timer" style="--w:140" hidden><h3>Focus</h3><div class="ring" id="ring"><b id="left">25:00</b></div><div class="t-btns"><button type="button" id="t-reset">Reset</button><button type="button" id="t-toggle">Pause</button></div></div>
+                <div class="start" id="c-start" style="--w:150"><button type="button" id="new-note"><svg><use href="#i-pen"/></svg>New note</button><button type="button" id="start-focus"><svg><use href="#i-timer"/></svg>Start focus</button></div>
+              </div>
+              <div class="page-row" data-page="ai" hidden>
+                <div class="c" style="--w:280"><h3>Claude Code</h3><div class="r"><b>5-hour limit</b><b>34%</b></div><div class="b"><i style="width:34%"></i></div><div class="r"><b>Weekly limit</b><b>21%</b></div><div class="b"><i style="width:21%"></i></div><div class="wk" aria-hidden="true"><i style="--h:22%"></i><i style="--h:46%"></i><i style="--h:35%"></i><i style="--h:88%"></i><i style="--h:60%"></i><i style="--h:72%"></i><i style="--h:40%"></i></div></div>
+                <div class="c" style="--w:190"><h3>Models, 7 days</h3><div class="r"><b>opus</b><span>446K</span></div><div class="b"><i style="width:100%"></i></div><div class="r"><b>sonnet</b><span>172K</span></div><div class="b"><i style="width:39%"></i></div><div class="r"><b>haiku</b><span>72K</span></div><div class="b"><i style="width:16%"></i></div></div>
+              </div>
+              <div class="page-row" data-page="tools" hidden>
+                <div class="c" id="c-system" style="--w:170"><h3>System</h3><div class="r"><b>CPU</b><span id="cpu">18%</span></div><div class="b"><i id="cpu-bar" style="width:18%"></i></div><div class="r"><b>Memory</b><span>21G / 36G</span></div><div class="b"><i style="width:58%"></i></div><div class="r"><b>Disk</b><span>412G / 994G</span></div><div class="b"><i style="width:41%"></i></div></div>
+                <div class="c" id="c-acts" style="--w:220"><h3 id="act-title">Quick actions</h3><div class="acts">
+                  <button type="button" data-act="awake" aria-pressed="false"><svg><use href="#i-cup"/></svg>Awake</button><button type="button" data-act="dark" aria-pressed="false"><svg><use href="#i-moon"/></svg>Dark</button><button type="button" data-act="mute" aria-pressed="false"><svg><use href="#i-sound"/></svg>Mute</button>
+                  <button type="button" data-act="shot"><svg><use href="#i-shot"/></svg>Capture</button><button type="button" data-act="text"><svg><use href="#i-text"/></svg>Copy text</button><button type="button" data-act="color"><svg><use href="#i-pick"/></svg>Color</button></div></div>
+                <div class="c" style="--w:126"><h3>Time</h3><b class="big" id="t-now">9:41</b><div id="zones"></div></div>
+              </div>
+              <div class="page-row" data-page="clip" hidden>
+                <div class="list" id="clips" style="--w:350"></div>
+                <div class="c" id="c-dl" style="--w:240"><h3>Recent downloads</h3><p class="line">Invoice June.pdf</p><p class="line">Slides.key</p><p class="line">Lake.png</p></div>
+              </div>
+              <div class="page-row" data-page="tray" hidden><div class="drop" id="tray" style="--w:600"></div></div>
+            </div>
+
+            <div class="note-out" id="alert" role="status"><span class="a-icon" id="a-icon"></span><span><b id="a-title"></b><small id="a-text"></small></span></div>
+          </div>
+          <button class="cut" id="cut" type="button" aria-expanded="true" aria-controls="pages"><span class="vh">Open or close Notchamic</span></button>
+
+          <div class="dock" id="dock" role="group" aria-label="Dock">
+            <button type="button" data-dock="music" style="--a:#ff8ac4;--z:#a855f7"><svg><use href="#i-note"/></svg><span>Music</span></button>
+            <button type="button" data-dock="claude" style="--a:#3d3a4a;--z:#15131d"><svg><use href="#i-code"/></svg><span>Claude Code</span></button>
+            <button type="button" data-dock="power" style="--a:#7ee8a2;--z:#22a55b"><svg><use href="#i-plug"/></svg><span>Charger</span></button>
+            <button type="button" data-dock="buds" style="--a:#8fc7ff;--z:#3b6df0"><svg><use href="#i-buds"/></svg><span>Earbuds</span></button>
+            <button type="button" data-dock="mac" style="--a:#d9d5e8;--z:#8c86a5"><svg><use href="#i-mac"/></svg><span>Change Mac</span></button>
+          </div>
+
+          <p class="coach" id="coach" aria-live="polite" hidden></p>
+          <svg class="ghost" id="ghost" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M5 2.500v17.200l4.300-4 2.700 6.200 3-1.300-2.700-6h6z"/></svg>
+
+          <div class="ask" id="ask" role="group" aria-labelledby="ask-title">
+            <h2 id="ask-title">What does your Mac have?</h2>
+            <p>Pick one and try Notchamic right here.</p>
+            <div class="picks">
+              <button type="button" data-kind="island"><i class="mini island"></i>Dynamic Island</button>
+              <button type="button" data-kind="notch"><i class="mini notch"></i>Notch</button>
+              <button type="button" data-kind="none"><i class="mini none"></i>Neither</button>
+            </div>
+          </div>
+          <div class="flash" id="flash" aria-hidden="true"></div>
         </div>
       </div>
+      <div class="base" aria-hidden="true"></div>
     </div>
 
-    <div class="controls">
-      <fieldset>
-        <legend>Your Mac has</legend>
-        <label><input type="radio" name="kind" value="island" checked><span>Dynamic Island</span></label>
-        <label><input type="radio" name="kind" value="notch"><span>Notch</span></label>
-        <label><input type="radio" name="kind" value="none"><span>Neither</span></label>
-      </fieldset>
-      <div class="tries" role="group" aria-label="Show an alert">
-        <span>Drop an alert</span>
-        <button type="button" data-alert="claude">Claude</button>
-        <button type="button" data-alert="power">Charger</button>
-        <button type="button" data-alert="buds">Earbuds</button>
-      </div>
+    <div class="todo" id="todo" hidden>
+      <span>Things to try</span>
+      <button type="button" data-todo="open">Open it</button><button type="button" data-todo="page">Look at another page</button><button type="button" data-todo="focus">Start a focus round</button><button type="button" data-todo="file">Drop a file on it</button><button type="button" data-todo="alert">Get an alert</button>
     </div>
   </section>
 
   <section class="feature" id="features">
     <div class="text">
       <h2>A tap on the shoulder, then gone</h2>
-      <p>A short message drops out of the camera when something needs you, and folds itself away. Rest the pointer on it to keep it, or click a Claude one to jump to Claude.</p>
+      <p>A short message drops out of the notch or island when something needs you, and folds itself away. Rest the pointer on it to keep it, or click a Claude one to jump to Claude.</p>
       <p>It speaks up when Claude Code is done or waiting for you, when the charger or a Bluetooth device comes and goes, and when the battery runs low. Turn off any kind you don't want.</p>
     </div>
     <ul class="pills" aria-label="Example alerts">
@@ -123,8 +181,8 @@
 
   <section class="feature">
     <div class="text">
-      <h2>No more icons lost behind the camera</h2>
-      <p>Drag menu bar icons to the left of the divider and they tuck away. Click the Notchamic icon to see and use them, or hold Option and click to bring them back into the bar.</p>
+      <h2>Choose which icons stay in the menu bar</h2>
+      <p>macOS 27 tucks away icons that don't fit. Turn on hiding in Notchamic and you choose them yourself: drag icons to the left of the divider, then click the Notchamic icon to see and use them.</p>
     </div>
     <div class="tidy">
       <div class="strip" id="strip" data-tucked="false" aria-hidden="true">
@@ -140,11 +198,11 @@
       <div><dt>Music controls</dt><dd>Spotify, Apple Music, and YouTube in Chrome, Brave, Edge or Orion.</dd></div>
       <div><dt>Clipboard history</dt><dd>Search and pin what you copied. Passwords from password managers are skipped.</dd></div>
       <div><dt>File tray</dt><dd>Drop files on the notch and pick them up again later.</dd></div>
-      <div><dt>Window layouts</dt><dd>Halves, thirds, centred, or over to the next display.</dd></div>
+      <div><dt>Recent downloads</dt><dd>What you just downloaded, next to your clipboard.</dd></div>
       <div><dt>Text from the screen</dt><dd>Select an area and the words in it are copied.</dd></div>
-      <div><dt>Reminders and clocks</dt><dd>Tick off today's list and see the time elsewhere.</dd></div>
+      <div><dt>Reminders and clocks</dt><dd>Tick off your list and see the time in any city.</dd></div>
       <div><dt>Colour picker</dt><dd>Copies the colour of any pixel.</dd></div>
-      <div><dt>Camera mirror</dt><dd>A quick look before the call starts.</dd></div>
+      <div><dt>See-through panel</dt><dd>Dark glass, as clear or as black as you like.</dd></div>
     </dl>
   </section>
 
@@ -154,7 +212,7 @@
       <li><b>Download and drag.</b> Open <a href="https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg">Notchamic.dmg</a> and drag Notchamic onto Applications. Or use the Homebrew command below.</li>
       <li><b>Open it, and let macOS say no.</b> Notchamic isn't notarized by Apple, so the first start is blocked.</li>
       <li><b>Click Open Anyway.</b> You'll find it in System Settings, under Privacy &amp; Security. macOS may ask again after an update.</li>
-      <li><b>Allow Accessibility.</b> That's how Notchamic finds and clicks your menu bar icons. Everything else is optional.</li>
+      <li><b>Rest your pointer on the notch.</b> That's it. There is no Dock or menu bar icon, and every permission is optional.</li>
     </ol>
     <div class="brew">
       <span>With Homebrew</span>
@@ -173,6 +231,7 @@
 <footer>
   <p><img src="images/notchamic-logo.svg" alt="" width="24" height="24"> Notchamic by <a href="https://github.com/rifatwahid">Rifat Wahid Alif</a>, under the <a href="https://github.com/rifatwahid/notchamic/blob/main/LICENSE">MIT license</a>.</p>
 </footer>
-<script src="site.js?v=3"></script>
+<script src="sim.js?v=7"></script>
+<script src="site.js?v=7"></script>
 </body>
 </html>
