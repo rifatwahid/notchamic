@@ -1,4 +1,3 @@
-import AVFoundation
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
@@ -386,63 +385,5 @@ private struct TimerCard: View {
     private var timeString: String {
         let total = Int(model.remaining.rounded(.up))
         return String(format: "%02d:%02d", total / 60, total % 60)
-    }
-}
-
-// MARK: Mirror
-
-struct MirrorPage: View {
-    @ObservedObject var model: MirrorModel
-
-    var body: some View {
-        Group {
-            switch model.authorization {
-            case .denied, .restricted:
-                VStack(spacing: 6) {
-                    Text("Camera access is off").font(.system(size: 13, weight: .semibold))
-                    Button("Open Settings") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Camera") {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                }
-            default:
-                if model.hasCamera {
-                    CameraPreview(session: model.session)
-                        .aspectRatio(16.0 / 9.0, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
-                } else {
-                    Text("No camera found").font(.system(size: 13)).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-private struct CameraPreview: NSViewRepresentable {
-    let session: AVCaptureSession
-
-    func makeNSView(context: Context) -> PreviewView {
-        let view = PreviewView()
-        view.previewLayer.session = session
-        view.previewLayer.videoGravity = .resizeAspectFill
-        return view
-    }
-
-    func updateNSView(_ view: PreviewView, context: Context) {}
-
-    final class PreviewView: NSView {
-        let previewLayer = AVCaptureVideoPreviewLayer()
-
-        override init(frame: NSRect) {
-            super.init(frame: frame)
-            wantsLayer = true
-            layer = previewLayer
-            // Mirror horizontally, like a real mirror.
-            previewLayer.setAffineTransform(CGAffineTransform(scaleX: -1, y: 1))
-        }
-
-        required init?(coder: NSCoder) { fatalError() }
     }
 }

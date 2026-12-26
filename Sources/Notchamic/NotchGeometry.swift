@@ -110,7 +110,7 @@ struct NotchGeometry {
 }
 
 enum NotchPage: String, CaseIterable, Identifiable {
-    case home, ai, tools, extras, clipboard, files, mirror
+    case home, ai, tools, extras, clipboard, files
 
     var id: String { rawValue }
 
@@ -122,7 +122,6 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .extras: return "square.grid.2x2"
         case .clipboard: return "doc.on.clipboard"
         case .files: return "tray.and.arrow.down"
-        case .mirror: return "camera"
         }
     }
 
@@ -131,10 +130,9 @@ enum NotchPage: String, CaseIterable, Identifiable {
         case .home: return "Dashboard"
         case .ai: return "AI usage"
         case .tools: return "Tools"
-        case .extras: return "Windows, devices & downloads"
+        case .extras: return "Devices & downloads"
         case .clipboard: return "Clipboard"
         case .files: return "File tray"
-        case .mirror: return "Mirror"
         }
     }
 }

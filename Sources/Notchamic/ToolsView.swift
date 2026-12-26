@@ -16,7 +16,7 @@ struct ToolsView: View {
     var body: some View {
         CardRow {
             StatsCard(stats: stats).card(.stats)
-            ActionsCard(actions: actions, onDismiss: onDismiss).card(.actions)
+            ActionsCard(actions: actions, layout: layout, onDismiss: onDismiss).card(.actions)
             if layout.shows(.reminders, on: .tools) { RemindersCard(store: reminders).card(.reminders) }
             ClocksCard(store: clocks).card(.clocks)
             if layout.shows(.clips, on: .tools) { RecentClipsCard(store: clipboard).card(.clips) }
@@ -88,6 +88,7 @@ private struct StatsCard: View {
 
 private struct ActionsCard: View {
     @ObservedObject var actions: QuickActions
+    @ObservedObject var layout: HubLayout
     let onDismiss: () -> Void
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
@@ -107,9 +108,15 @@ private struct ActionsCard: View {
                 tile("text.viewfinder", "Copy text") { later(0.35) { actions.copyTextFromScreen() } }
                 tile("eyedropper", "Color") { later(0.35) { actions.pickColor() } }
             }
-            Button { actions.sleepDisplay() } label: {
-                Label("Sleep display", systemImage: "display").font(.system(size: 10, weight: .medium))
+            HStack {
+                Button { actions.sleepDisplay() } label: { Label("Sleep display", systemImage: "display") }
+                Spacer(minLength: 4)
+                // Without reminders their card is hidden, so this is the way to add the first one.
+                if layout.offersReminder {
+                    Button { layout.openReminders() } label: { Label("Add reminder", systemImage: "plus") }
+                }
             }
+            .font(.system(size: 10, weight: .medium))
             .buttonStyle(.plain)
             .foregroundStyle(.secondary)
             Spacer(minLength: 0)
@@ -140,6 +147,7 @@ private struct ActionsCard: View {
 
 private struct RemindersCard: View {
     @ObservedObject var store: RemindersStore
+    @FocusState private var isAdding: Bool
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
@@ -190,6 +198,8 @@ private struct RemindersCard: View {
                     .padding(.vertical, 5)
                     .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.1)))
                     .onSubmit { store.add() }
+                    .focused($isAdding)
+                    .onAppear { if store.items.isEmpty { DispatchQueue.main.async { isAdding = true } } }
             }
         }
         .card()
@@ -278,7 +288,7 @@ private struct RecentClipsCard: View {
 
 // MARK: Extras page
 
-/// Window layouts, device batteries and recent downloads.
+/// Device batteries and recent downloads.
 struct ExtrasView: View {
     @ObservedObject var devices: DeviceBatteries
     @ObservedObject var downloads: DownloadsStore
@@ -286,44 +296,19 @@ struct ExtrasView: View {
 
     var body: some View {
         CardRow {
-            WindowsCard().card(.windows)
             if layout.shows(.devices, on: .extras) { DevicesCard(devices: devices).card(.devices) }
             if layout.shows(.downloads, on: .extras) { DownloadsCard(store: downloads).card(.downloads) }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    }
-}
-
-private struct WindowsCard: View {
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            caption("Window layouts")
-            LazyVGrid(columns: columns, spacing: 6) {
-                ForEach(WindowLayouts.Layout.allCases) { layout in
-                    Button { WindowLayouts.apply(layout) } label: {
-                        Image(systemName: layout.symbol)
-                            .font(.system(size: 17))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: 36)
-                            .background(RoundedRectangle(cornerRadius: 10, style: .continuous).fill(Color.white.opacity(0.08)))
-                    }
-                    .buttonStyle(.plain)
-                    .help(layout.title)
+        .overlay {
+            if layout.cards[.extras]?.isEmpty == true {
+                if devices.isLoading {
+                    ProgressView().controlSize(.small)
+                } else {
+                    Text("Bluetooth batteries and recent downloads show up here.").font(.system(size: 12)).foregroundStyle(.secondary)
                 }
             }
-            Button { WindowLayouts.moveToNextDisplay() } label: {
-                Label("Move to next display", systemImage: "rectangle.on.rectangle").font(.system(size: 10, weight: .medium))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            Text("Applies to the window you were using.")
-                .font(.system(size: 9))
-                .foregroundStyle(Color.white.opacity(0.5))
-            Spacer(minLength: 0)
         }
-        .card()
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 

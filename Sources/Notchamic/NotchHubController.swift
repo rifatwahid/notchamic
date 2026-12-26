@@ -261,7 +261,6 @@ final class NotchHubController {
         stopWatchingPointer()
         removeMonitors()
         models.music.setActive(false)
-        models.focus.setMirrorActive(false)
         models.stats.setActive(false)
         models.ai.setActive(false)
         panel?.resignKey()
@@ -272,7 +271,6 @@ final class NotchHubController {
         guard state.isExpanded else { return }
         let page = state.page
         models.music.setActive(page == .home)
-        models.focus.setMirrorActive(page == .mirror)
         models.stats.setActive(page == .tools)
         models.ai.setActive(page == .ai || page == .home)
         switch page {
@@ -289,7 +287,7 @@ final class NotchHubController {
             models.downloads.refresh()
         case .clipboard:
             models.clipboard.refreshNow()
-        case .files, .mirror:
+        case .files:
             break
         }
     }

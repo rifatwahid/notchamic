@@ -1,18 +1,12 @@
 import AppKit
-import AVFoundation
 import EventKit
 import SwiftUI
 
-/// Calendar, pomodoro timer and camera mirror models used by the dashboard.
+/// Calendar and pomodoro timer models used by the dashboard.
 @MainActor
 final class FocusModel: ObservableObject {
     let calendar = CalendarStore()
     let pomodoro = PomodoroModel()
-    let mirror = MirrorModel()
-
-    func setMirrorActive(_ active: Bool) {
-        mirror.setRunning(active)
-    }
 }
 
 // MARK: Calendar
@@ -212,65 +206,5 @@ final class PomodoroModel: ObservableObject {
         let formatter = DateFormatter()
         formatter.dateFormat = "yyyy-MM-dd"
         return formatter.string(from: Date())
-    }
-}
-
-// MARK: Mirror
-
-@MainActor
-final class MirrorModel: ObservableObject {
-    @Published private(set) var authorization = AVCaptureDevice.authorizationStatus(for: .video)
-    @Published private(set) var hasCamera = true
-
-    nonisolated let session = AVCaptureSession()
-    private let queue = DispatchQueue(label: "notchamic.mirror")
-    private var configured = false
-
-    func setRunning(_ running: Bool) {
-        authorization = AVCaptureDevice.authorizationStatus(for: .video)
-        guard running else {
-            stop()
-            return
-        }
-        switch authorization {
-        case .authorized:
-            start()
-        case .notDetermined:
-            AVCaptureDevice.requestAccess(for: .video) { [weak self] granted in
-                DispatchQueue.main.async {
-                    guard let self else { return }
-                    self.authorization = AVCaptureDevice.authorizationStatus(for: .video)
-                    if granted { self.start() }
-                }
-            }
-        default:
-            break
-        }
-    }
-
-    private func start() {
-        if !configured {
-            guard let device = AVCaptureDevice.default(for: .video),
-                  let input = try? AVCaptureDeviceInput(device: device) else {
-                hasCamera = false
-                return
-            }
-            session.beginConfiguration()
-            session.sessionPreset = .medium
-            if session.canAddInput(input) { session.addInput(input) }
-            session.commitConfiguration()
-            configured = true
-        }
-        let session = self.session
-        queue.async {
-            if !session.isRunning { session.startRunning() }
-        }
-    }
-
-    private func stop() {
-        let session = self.session
-        queue.async {
-            if session.isRunning { session.stopRunning() }
-        }
     }
 }

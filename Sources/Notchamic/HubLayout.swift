@@ -6,7 +6,7 @@ enum HubCard: String {
     case music, agenda, ai, note, timer, start
     case claude, codex, models, apps
     case stats, actions, reminders, clocks, clips
-    case windows, devices, downloads
+    case devices, downloads
 
     var width: CGFloat {
         switch self {
@@ -25,8 +25,7 @@ enum HubCard: String {
         case .reminders: return 234
         case .clocks: return 112
         case .clips: return 150
-        case .windows, .downloads: return 300
-        case .devices: return 336
+        case .devices, .downloads: return 340
         }
     }
 
@@ -45,6 +44,7 @@ final class HubLayout: ObservableObject {
     @Published private(set) var cards: [NotchPage: [HubCard]] = [:]
     /// The note was opened by hand, so it stays although it is still empty.
     private var isNoteOpen = false
+    private var isAddingReminder = false
     private var isExpanded = false
 
     private let models: HubModels
@@ -71,7 +71,10 @@ final class HubLayout: ObservableObject {
 
     func setExpanded(_ expanded: Bool) {
         isExpanded = expanded
-        if !expanded { isNoteOpen = false }
+        if !expanded {
+            isNoteOpen = false
+            isAddingReminder = false
+        }
         emptySince = [:]
         update()
     }
@@ -81,14 +84,25 @@ final class HubLayout: ObservableObject {
         update()
     }
 
+    func openReminders() {
+        isAddingReminder = true
+        update()
+    }
+
     func shows(_ card: HubCard, on page: NotchPage) -> Bool { cards[page]?.contains(card) == true }
 
-    /// Width of the black shape: as narrow as the cards allow, but with room for the header.
+    /// Width of the hub. All pages are as wide as the dashboard, so it stays put when the page changes.
+    /// Only a page whose cards need more room is wider.
     func width(for page: NotchPage, geometry: NotchGeometry) -> CGFloat {
-        guard let cards = cards[page] else { return NotchGeometry.contentSize.width }
-        let row = cards.reduce(0) { $0 + $1.width } + CGFloat(max(cards.count - 1, 0)) * Self.spacing + Self.padding * 2
         let header = 2 * (geometry.headerGap + NotchGeometry.tabsWidth + Self.padding)
-        return min(max(row, header), NotchGeometry.contentSize.width)
+        let needed = max(row(cards[page] ?? []), row(cards[.home] ?? []), header, Self.normalWidth)
+        return min(needed, NotchGeometry.contentSize.width)
+    }
+
+    private static let normalWidth: CGFloat = 760
+
+    private func row(_ cards: [HubCard]) -> CGFloat {
+        cards.reduce(0) { $0 + $1.width } + CGFloat(max(cards.count - 1, 0)) * Self.spacing + Self.padding * 2
     }
 
     // MARK: What has something to show
@@ -97,9 +111,9 @@ final class HubLayout: ObservableObject {
         var new: [NotchPage: [HubCard]] = [
             .home: homeCards(),
             .ai: [.claude] + (models.ai.hasCodexData ? [.codex] : []) + (models.ai.claude?.models.isEmpty == false ? [.models] : []) + [.apps],
-            .tools: [.stats, .actions] + (models.reminders.status == .ready ? [.reminders] : []) + [.clocks]
+            .tools: [.stats, .actions] + (models.reminders.status == .ready && (isAddingReminder || !models.reminders.items.isEmpty) ? [.reminders] : []) + [.clocks]
                 + (models.clipboard.entries.isEmpty ? [] : [.clips]),
-            .extras: [.windows] + (models.devices.devices.isEmpty ? [] : [.devices]) + (models.downloads.items.isEmpty ? [] : [.downloads]),
+            .extras: (models.devices.devices.isEmpty ? [] : [.devices]) + (models.downloads.items.isEmpty ? [] : [.downloads]),
         ]
         if isExpanded { new[.home] = keepingRecentlyEmptied(new[.home] ?? []) }
         if new != cards { cards = new }
@@ -123,6 +137,7 @@ final class HubLayout: ObservableObject {
         return cards
     }
 
+    var offersReminder: Bool { models.reminders.status == .ready && !shows(.reminders, on: .tools) }
     var offersNote: Bool { !settings.hiddenCards.contains(HubCard.note.rawValue) && !shows(.note, on: .home) }
     var offersTimer: Bool { !settings.hiddenCards.contains(HubCard.timer.rawValue) && !shows(.timer, on: .home) }
 

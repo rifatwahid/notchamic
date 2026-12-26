@@ -55,19 +55,21 @@ struct SettingsView: View {
 
             GroupBox("Permissions") {
                 VStack(alignment: .leading, spacing: 12) {
-                    PermissionRow(
-                        title: "Accessibility",
-                        detail: settings.iconHiding ? "Finds your menu bar icons and clicks them for you, and moves windows." : "Only for the window layouts.",
-                        granted: permissions.accessibility,
-                        grant: {
-                            Permissions.requestAccessibility()
-                            Permissions.openAccessibilitySettings()
-                        }
-                    )
-                    Divider()
+                    if settings.iconHiding {
+                        PermissionRow(
+                            title: "Accessibility",
+                            detail: "Finds your menu bar icons and clicks them for you. Required to hide icons.",
+                            granted: permissions.accessibility,
+                            grant: {
+                                Permissions.requestAccessibility()
+                                Permissions.openAccessibilitySettings()
+                            }
+                        )
+                        Divider()
+                    }
                     PermissionRow(
                         title: "Screen Recording",
-                        detail: "Optional. Lets Notchamic photograph menu bar icons where macOS allows it. Otherwise each icon is shown as its app icon.",
+                        detail: "Optional. For screenshots and copying text from the screen.",
                         granted: permissions.screenRecording,
                         grant: {
                             Permissions.requestScreenRecording()

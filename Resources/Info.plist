@@ -30,8 +30,6 @@
 	<string>Notchamic shows your upcoming events in the notch.</string>
 	<key>NSCalendarsUsageDescription</key>
 	<string>Notchamic shows your upcoming events in the notch.</string>
-	<key>NSCameraUsageDescription</key>
-	<string>Notchamic shows a camera preview in the notch mirror.</string>
 	<key>NSDownloadsFolderUsageDescription</key>
 	<string>Notchamic lists your recent downloads in the notch.</string>
 	<key>NSHighResolutionCapable</key>

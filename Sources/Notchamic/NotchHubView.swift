@@ -233,8 +233,6 @@ struct NotchHubView: View {
             ClipboardTab(store: models.clipboard)
         case .files:
             FilesTab(store: models.files)
-        case .mirror:
-            MirrorPage(model: models.focus.mirror)
         }
     }
 }
