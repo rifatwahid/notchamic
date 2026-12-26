@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// AI page: Claude Code and Codex usage read from local logs, plus app shortcuts.
+/// AI page: Claude Code and Codex usage read from local logs.
 struct AIView: View {
     @ObservedObject var store: AIUsageStore
     @ObservedObject var layout: HubLayout
@@ -11,7 +11,6 @@ struct AIView: View {
             ClaudeCard(store: store).card(.claude)
             if layout.shows(.codex, on: .ai) { CodexCard(store: store).card(.codex) }
             if layout.shows(.models, on: .ai) { ModelsCard(store: store).card(.models) }
-            AIAppsCard().card(.apps)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -195,7 +194,7 @@ private struct CodexCard: View {
     @ObservedObject var store: AIUsageStore
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 7) {
+        VStack(alignment: .leading, spacing: 5) {
             caption("Codex CLI")
             if !store.hasCodexLogs {
                 Text("No Codex history found").font(.system(size: 11)).foregroundStyle(.secondary)
@@ -256,7 +255,7 @@ private struct ModelsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            caption("Models · 7 days")
+            caption("Models · 7 days").help("Input and output tokens. Cache is not counted.")
             if let models = store.claude?.models, !models.isEmpty {
                 let peak = Double(max(models.first?.tokens ?? 1, 1))
                 ForEach(Array(models.prefix(4)), id: \.name) { model in
@@ -271,76 +270,12 @@ private struct ModelsCard: View {
                         UsageBar(fraction: Double(model.tokens) / peak, height: 4, tint: .brand)
                     }
                 }
-                Spacer(minLength: 0)
-                Text("Input + output tokens. Cache is not counted.")
-                    .font(.system(size: 8))
-                    .foregroundStyle(Color.white.opacity(0.5))
             } else {
                 Text("No model data yet.").font(.system(size: 11)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .card()
-    }
-}
-
-private struct AIAppsCard: View {
-    private struct Entry: Identifiable {
-        let name: String
-        let appPath: String
-        let fallback: String
-        var id: String { name }
-    }
-
-    private let entries = [
-        Entry(name: "Claude", appPath: "/Applications/Claude.app", fallback: "https://claude.ai/settings/usage"),
-        Entry(name: "ChatGPT", appPath: "/Applications/ChatGPT.app", fallback: "https://chatgpt.com"),
-        Entry(name: "Gemini", appPath: "/Applications/Gemini.app", fallback: "https://gemini.google.com/app"),
-    ]
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 5) {
-            caption("Open")
-            ForEach(entries) { entry in
-                Button { open(entry) } label: {
-                    HStack(spacing: 8) {
-                        icon(for: entry).frame(width: 22, height: 22)
-                        Text(entry.name).font(.system(size: 11, weight: .medium))
-                        Spacer(minLength: 0)
-                    }
-                    .padding(.horizontal, 7)
-                    .padding(.vertical, 5)
-                    .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(Color.white.opacity(0.08)))
-                }
-                .buttonStyle(.plain)
-            }
-            Button {
-                if let url = URL(string: "https://claude.ai/settings/usage") { NSWorkspace.shared.open(url) }
-            } label: {
-                Label("Claude usage page", systemImage: "arrow.up.right.square").font(.system(size: 9))
-            }
-            .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
-            Spacer(minLength: 0)
-        }
-        .card()
-    }
-
-    @ViewBuilder
-    private func icon(for entry: Entry) -> some View {
-        if FileManager.default.fileExists(atPath: entry.appPath) {
-            Image(nsImage: NSWorkspace.shared.icon(forFile: entry.appPath)).resizable().aspectRatio(contentMode: .fit)
-        } else {
-            Image(systemName: "globe").font(.system(size: 14))
-        }
-    }
-
-    private func open(_ entry: Entry) {
-        if FileManager.default.fileExists(atPath: entry.appPath) {
-            NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: entry.appPath), configuration: NSWorkspace.OpenConfiguration())
-        } else if let url = URL(string: entry.fallback) {
-            NSWorkspace.shared.open(url)
-        }
     }
 }
 
@@ -435,11 +370,11 @@ struct AISummaryCard: View {
             name: "Gemini",
             value: store.isGeminiRunning ? "Running" : "Not open",
             fraction: nil,
-            detail: "App does not share usage"
+            detail: nil
         )
     }
 
-    private func row(name: String, value: String, fraction: Double?, detail: String) -> some View {
+    private func row(name: String, value: String, fraction: Double?, detail: String?) -> some View {
         VStack(alignment: .leading, spacing: 3) {
             HStack {
                 Text(name).font(.system(size: 11, weight: .semibold))
@@ -452,7 +387,7 @@ struct AISummaryCard: View {
             if let fraction {
                 UsageBar(fraction: fraction, height: 4)
             }
-            Text(detail).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1)
+            if let detail { Text(detail).font(.system(size: 9)).foregroundStyle(.secondary).lineLimit(1) }
         }
     }
 

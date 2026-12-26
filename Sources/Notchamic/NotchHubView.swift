@@ -223,14 +223,15 @@ struct NotchHubView: View {
                 actions: models.actions,
                 reminders: models.reminders,
                 clocks: models.clocks,
-                clipboard: models.clipboard,
+                devices: models.devices,
                 layout: layout,
                 onDismiss: onClose
             )
-        case .extras:
-            ExtrasView(devices: models.devices, downloads: models.downloads, layout: layout)
         case .clipboard:
-            ClipboardTab(store: models.clipboard)
+            CardRow {
+                ClipboardTab(store: models.clipboard).card(.clipboard)
+                if layout.shows(.downloads, on: .clipboard) { DownloadsCard(store: models.downloads).card(.downloads) }
+            }
         case .files:
             FilesTab(store: models.files)
         }

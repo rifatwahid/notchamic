@@ -281,12 +281,11 @@ final class NotchHubController {
             break
         case .tools:
             models.reminders.reload()
-            models.actions.refresh()
-        case .extras:
             models.devices.refresh()
-            models.downloads.refresh()
+            models.actions.refresh()
         case .clipboard:
             models.clipboard.refreshNow()
+            models.downloads.refresh()
         case .files:
             break
         }

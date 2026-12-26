@@ -294,26 +294,58 @@ private struct StartCard: View {
         let row = isAlone ? AnyLayout(HStackLayout(spacing: HubLayout.spacing)) : AnyLayout(VStackLayout(spacing: HubLayout.spacing))
         row {
             if layout.offersNote {
-                tile("square.and.pencil", "New note", nil) { layout.openNote() }
+                tile("square.and.pencil", "New note", action: { layout.openNote() }) { EmptyView() }
             }
             if layout.offersTimer {
-                tile("timer", "Start focus", pomodoro.completedToday > 0 ? "\(pomodoro.completedToday) done today" : "25 minutes") { pomodoro.start() }
+                tile("timer", "Start focus", action: { pomodoro.start() }) { FocusLengthMenu(model: pomodoro) }
             }
         }
     }
 
-    private func tile(_ symbol: String, _ title: String, _ detail: String?, action: @escaping () -> Void) -> some View {
+    private func tile(_ symbol: String, _ title: String, action: @escaping () -> Void, @ViewBuilder footer: () -> some View) -> some View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: symbol).font(.system(size: 17)).foregroundStyle(Color.brand)
                 Text(title).font(.system(size: 11, weight: .semibold))
-                if let detail { Text(detail).font(.system(size: 9)).foregroundStyle(.secondary) }
+                // Room for the footer, which takes its own clicks.
+                footer().hidden()
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(RoundedRectangle(cornerRadius: 16, style: .continuous).fill(Color.white.opacity(0.07)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .overlay {
+            VStack(spacing: 4) {
+                Image(systemName: symbol).font(.system(size: 17)).hidden()
+                Text(title).font(.system(size: 11, weight: .semibold)).hidden()
+                footer()
+            }
+        }
+    }
+}
+
+/// "25 min ⌄", to change how long a focus round is.
+private struct FocusLengthMenu: View {
+    @ObservedObject var model: PomodoroModel
+
+    var body: some View {
+        Menu {
+            ForEach(PomodoroModel.focusChoices, id: \.self) { minutes in
+                Button("\(minutes) minutes" + (minutes == model.focusMinutes ? "  ✓" : "")) { model.setFocusMinutes(minutes) }
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Text("\(model.focusMinutes) min" + (model.completedToday > 0 ? " · \(model.completedToday) done" : ""))
+                Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+            }
+            .font(.system(size: 9))
+            .foregroundStyle(.secondary)
+            .contentShape(Rectangle())
+        }
+        .plainMenu()
+        .fixedSize()
+        .help("Length of a focus round")
     }
 }
 
@@ -374,9 +406,7 @@ private struct TimerCard: View {
             }
             .buttonStyle(.plain)
 
-            Text("\(model.completedToday) done today")
-                .font(.system(size: 9))
-                .foregroundStyle(.secondary)
+            FocusLengthMenu(model: model)
         }
         .frame(maxWidth: .infinity)
         .card()

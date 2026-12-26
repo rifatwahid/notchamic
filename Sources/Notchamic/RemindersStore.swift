@@ -1,4 +1,5 @@
 import EventKit
+import SwiftUI
 import Foundation
 
 @MainActor
@@ -21,6 +22,8 @@ final class RemindersStore: ObservableObject {
     @Published private(set) var items: [Item] = []
     @Published private(set) var status: Status = .unknown
     @Published var newTitle = ""
+    /// Titles being changed, by reminder.
+    @Published private var drafts: [String: String] = [:]
 
     private let store = EKEventStore()
 
@@ -60,6 +63,17 @@ final class RemindersStore: ObservableObject {
                     }
             }
         }
+    }
+
+    func title(of item: Item) -> Binding<String> {
+        Binding(get: { [weak self] in self?.drafts[item.id] ?? item.title }, set: { [weak self] in self?.drafts[item.id] = $0 })
+    }
+
+    func saveTitle(of item: Item) {
+        guard let title = drafts.removeValue(forKey: item.id)?.trimmingCharacters(in: .whitespaces), !title.isEmpty, title != item.title else { return }
+        item.reminder.value.title = title
+        try? store.save(item.reminder.value, commit: true)
+        fetch()
     }
 
     func complete(_ item: Item) {

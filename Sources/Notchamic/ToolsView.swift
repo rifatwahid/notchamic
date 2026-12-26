@@ -3,13 +3,13 @@ import SwiftUI
 
 // MARK: Tools page
 
-/// System stats, quick actions, reminders, world clocks and recent clips.
+/// System stats, quick actions, reminders, world clocks and device batteries.
 struct ToolsView: View {
     @ObservedObject var stats: SystemStats
     @ObservedObject var actions: QuickActions
     @ObservedObject var reminders: RemindersStore
     @ObservedObject var clocks: WorldClockStore
-    @ObservedObject var clipboard: ClipboardStore
+    @ObservedObject var devices: DeviceBatteries
     @ObservedObject var layout: HubLayout
     let onDismiss: () -> Void
 
@@ -19,7 +19,7 @@ struct ToolsView: View {
             ActionsCard(actions: actions, layout: layout, onDismiss: onDismiss).card(.actions)
             if layout.shows(.reminders, on: .tools) { RemindersCard(store: reminders).card(.reminders) }
             ClocksCard(store: clocks).card(.clocks)
-            if layout.shows(.clips, on: .tools) { RecentClipsCard(store: clipboard).card(.clips) }
+            if layout.shows(.devices, on: .tools) { DevicesCard(devices: devices).card(.devices) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
@@ -179,7 +179,11 @@ private struct RemindersCard: View {
                                     }
                                     .buttonStyle(.plain)
                                     VStack(alignment: .leading, spacing: 0) {
-                                        Text(item.title).font(.system(size: 11)).lineLimit(1)
+                                        // Click the title to change it.
+                                        TextField("", text: store.title(of: item))
+                                            .textFieldStyle(.plain)
+                                            .font(.system(size: 11))
+                                            .onSubmit { store.saveTitle(of: item) }
                                         if let due = item.due {
                                             Text(due.formatted(date: .abbreviated, time: .omitted))
                                                 .font(.system(size: 9))
@@ -212,7 +216,15 @@ private struct ClocksCard: View {
     var body: some View {
         TimelineView(.everyMinute) { context in
             VStack(alignment: .leading, spacing: 5) {
-                caption("Time")
+                HStack {
+                    caption("Time")
+                    Spacer()
+                    Menu { choices { store.add($0) } } label: {
+                        Image(systemName: "plus").font(.system(size: 10, weight: .semibold)).frame(width: 16, height: 12).contentShape(Rectangle())
+                    }
+                    .plainMenu()
+                    .help("Add a city")
+                }
                 Text(context.date.formatted(date: .omitted, time: .shortened))
                     .font(.system(size: 20, weight: .semibold, design: .rounded))
                     .monospacedDigit()
@@ -220,29 +232,44 @@ private struct ClocksCard: View {
                     .font(.system(size: 10))
                     .foregroundStyle(.secondary)
                 Divider().opacity(0.3)
-                ForEach(store.zoneIDs, id: \.self) { id in
-                    HStack {
-                        Text(WorldClockStore.city(for: id)).lineLimit(1)
-                        Spacer(minLength: 2)
-                        Text(Self.time(context.date, in: id)).monospacedDigit().foregroundStyle(.secondary)
-                    }
-                    .font(.system(size: 10))
-                    .contextMenu { Button("Remove") { store.remove(id) } }
-                }
-                if store.zoneIDs.count < 4 {
-                    Menu {
-                        ForEach(WorldClockStore.choices.filter { !store.zoneIDs.contains($0.id) }, id: \.id) { choice in
-                            Button(choice.city) { store.add(choice.id) }
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(spacing: 5) {
+                        ForEach(store.zoneIDs, id: \.self) { id in
+                            // A click changes or removes the city.
+                            Menu {
+                                Button("Remove \(WorldClockStore.city(for: id))") { store.remove(id) }
+                                Divider()
+                                choices { store.replace(id, with: $0) }
+                            } label: {
+                                HStack {
+                                    Text(WorldClockStore.city(for: id)).lineLimit(1)
+                                    Spacer(minLength: 2)
+                                    Text(Self.time(context.date, in: id)).monospacedDigit().foregroundStyle(.secondary)
+                                }
+                                .font(.system(size: 10))
+                                .contentShape(Rectangle())
+                            }
+                            .plainMenu()
+                            .help("Change or remove")
                         }
-                    } label: {
-                        Label("Add", systemImage: "plus").font(.system(size: 10))
                     }
-                    .menuStyle(.borderlessButton)
-                    .fixedSize()
                 }
-                Spacer(minLength: 0)
             }
             .card()
+        }
+    }
+
+    /// Well-known cities first, then every time zone by region.
+    @ViewBuilder
+    private func choices(_ pick: @escaping (String) -> Void) -> some View {
+        ForEach(WorldClockStore.choices.filter { !store.zoneIDs.contains($0.id) }, id: \.id) { choice in
+            Button(choice.city) { pick(choice.id) }
+        }
+        Divider()
+        ForEach(WorldClockStore.regions, id: \.name) { region in
+            Menu(region.name) {
+                ForEach(region.ids, id: \.self) { id in Button(WorldClockStore.city(for: id)) { pick(id) } }
+            }
         }
     }
 
@@ -250,65 +277,6 @@ private struct ClocksCard: View {
         var style = Date.FormatStyle(date: .omitted, time: .shortened)
         style.timeZone = TimeZone(identifier: id) ?? .current
         return date.formatted(style)
-    }
-}
-
-private struct RecentClipsCard: View {
-    @ObservedObject var store: ClipboardStore
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            caption("Recent clips")
-            if store.filtered.isEmpty {
-                Text("Nothing copied yet.").font(.system(size: 11)).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ForEach(Array(store.filtered.prefix(4))) { entry in
-                    Button { store.copy(entry) } label: {
-                        HStack(spacing: 4) {
-                            Text(entry.text.trimmingCharacters(in: .whitespacesAndNewlines))
-                                .font(.system(size: 10))
-                                .lineLimit(1)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                            if store.lastCopiedID == entry.id {
-                                Image(systemName: "checkmark").font(.system(size: 9, weight: .bold)).foregroundStyle(Color.green)
-                            }
-                        }
-                        .padding(.horizontal, 7)
-                        .padding(.vertical, 5)
-                        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.08)))
-                    }
-                    .buttonStyle(.plain)
-                }
-                Spacer(minLength: 0)
-            }
-        }
-        .card()
-    }
-}
-
-// MARK: Extras page
-
-/// Device batteries and recent downloads.
-struct ExtrasView: View {
-    @ObservedObject var devices: DeviceBatteries
-    @ObservedObject var downloads: DownloadsStore
-    @ObservedObject var layout: HubLayout
-
-    var body: some View {
-        CardRow {
-            if layout.shows(.devices, on: .extras) { DevicesCard(devices: devices).card(.devices) }
-            if layout.shows(.downloads, on: .extras) { DownloadsCard(store: downloads).card(.downloads) }
-        }
-        .overlay {
-            if layout.cards[.extras]?.isEmpty == true {
-                if devices.isLoading {
-                    ProgressView().controlSize(.small)
-                } else {
-                    Text("Bluetooth batteries and recent downloads show up here.").font(.system(size: 12)).foregroundStyle(.secondary)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 }
 
@@ -352,7 +320,8 @@ private struct DevicesCard: View {
     }
 }
 
-private struct DownloadsCard: View {
+/// Next to the clipboard: the newest files in Downloads.
+struct DownloadsCard: View {
     @ObservedObject var store: DownloadsStore
 
     var body: some View {
@@ -384,4 +353,9 @@ private struct DownloadsCard: View {
         }
         .card()
     }
+}
+
+extension View {
+    /// A menu that looks like its label.
+    func plainMenu() -> some View { menuStyle(.button).buttonStyle(.plain).menuIndicator(.hidden) }
 }

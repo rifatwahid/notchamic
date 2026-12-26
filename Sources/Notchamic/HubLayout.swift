@@ -4,9 +4,9 @@ import SwiftUI
 /// A card of the hub. `width` is its share of the row, in points when nothing is stretched.
 enum HubCard: String {
     case music, agenda, ai, note, timer, start
-    case claude, codex, models, apps
-    case stats, actions, reminders, clocks, clips
-    case devices, downloads
+    case claude, codex, models
+    case stats, actions, reminders, clocks, devices
+    case clipboard, downloads
 
     var width: CGFloat {
         switch self {
@@ -16,16 +16,16 @@ enum HubCard: String {
         case .note: return 180
         case .timer: return 140
         case .start: return 150
-        case .claude: return 330
-        case .codex: return 250
-        case .models: return 196
-        case .apps: return 150
-        case .stats: return 190
-        case .actions: return 230
-        case .reminders: return 234
-        case .clocks: return 112
-        case .clips: return 150
-        case .devices, .downloads: return 340
+        case .claude: return 280
+        case .codex: return 236
+        case .models: return 190
+        case .stats: return 180
+        case .actions: return 220
+        case .reminders: return 210
+        case .clocks: return 126
+        case .devices: return 150
+        case .clipboard: return 350
+        case .downloads: return 240
         }
     }
 
@@ -99,7 +99,7 @@ final class HubLayout: ObservableObject {
         return min(needed, NotchGeometry.contentSize.width)
     }
 
-    private static let normalWidth: CGFloat = 760
+    private static let normalWidth: CGFloat = 644
 
     private func row(_ cards: [HubCard]) -> CGFloat {
         cards.reduce(0) { $0 + $1.width } + CGFloat(max(cards.count - 1, 0)) * Self.spacing + Self.padding * 2
@@ -110,10 +110,10 @@ final class HubLayout: ObservableObject {
     private func update() {
         var new: [NotchPage: [HubCard]] = [
             .home: homeCards(),
-            .ai: [.claude] + (models.ai.hasCodexData ? [.codex] : []) + (models.ai.claude?.models.isEmpty == false ? [.models] : []) + [.apps],
+            .ai: [.claude] + (models.ai.hasCodexData ? [.codex] : []) + (models.ai.claude?.models.isEmpty == false ? [.models] : []),
             .tools: [.stats, .actions] + (models.reminders.status == .ready && (isAddingReminder || !models.reminders.items.isEmpty) ? [.reminders] : []) + [.clocks]
-                + (models.clipboard.entries.isEmpty ? [] : [.clips]),
-            .extras: (models.devices.devices.isEmpty ? [] : [.devices]) + (models.downloads.items.isEmpty ? [] : [.downloads]),
+                + (models.devices.devices.isEmpty ? [] : [.devices]),
+            .clipboard: [.clipboard] + (models.downloads.items.isEmpty ? [] : [.downloads]),
         ]
         if isExpanded { new[.home] = keepingRecentlyEmptied(new[.home] ?? []) }
         if new != cards { cards = new }

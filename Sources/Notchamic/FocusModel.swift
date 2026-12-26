@@ -107,17 +107,32 @@ final class PomodoroModel: ObservableObject {
         case longBreak = "Long break"
 
         var id: String { rawValue }
-        var minutes: Int {
-            switch self {
-            case .focus: return 25
-            case .shortBreak: return 5
-            case .longBreak: return 15
-            }
+    }
+
+    static let focusChoices = [15, 25, 45, 60, 90]
+
+    /// Length of a focus round. A round that is under way gets longer or shorter with it.
+    @Published private(set) var focusMinutes: Int
+
+    func setFocusMinutes(_ minutes: Int) {
+        let elapsed = length(of: .focus) - remaining
+        focusMinutes = minutes
+        defaults.set(minutes, forKey: "focusMinutes")
+        guard phase == .focus else { return }
+        remaining = max(60, length(of: .focus) - max(0, elapsed))
+        if isRunning { endDate = Date().addingTimeInterval(remaining) }
+    }
+
+    private func length(of phase: Phase) -> TimeInterval {
+        switch phase {
+        case .focus: return TimeInterval(focusMinutes * 60)
+        case .shortBreak: return 5 * 60
+        case .longBreak: return 15 * 60
         }
     }
 
     @Published private(set) var phase: Phase = .focus
-    @Published private(set) var remaining: TimeInterval = 25 * 60
+    @Published private(set) var remaining: TimeInterval
     @Published private(set) var isRunning = false
     @Published private(set) var completedToday: Int
 
@@ -126,21 +141,24 @@ final class PomodoroModel: ObservableObject {
     private let defaults = UserDefaults.standard
 
     init() {
+        let saved = defaults.integer(forKey: "focusMinutes")
+        focusMinutes = saved > 0 ? saved : 25
+        remaining = TimeInterval((saved > 0 ? saved : 25) * 60)
         let today = Self.dayKey()
         completedToday = defaults.string(forKey: "pomodoroDay") == today ? defaults.integer(forKey: "pomodoroCount") : 0
     }
 
     /// Nobody is using the timer: a fresh focus round that has not been started.
-    var isIdle: Bool { phase == .focus && !isRunning && remaining == TimeInterval(phase.minutes * 60) }
+    var isIdle: Bool { phase == .focus && !isRunning && remaining == length(of: phase) }
 
     var progress: Double {
-        1 - remaining / Double(phase.minutes * 60)
+        1 - remaining / length(of: phase)
     }
 
     func select(_ phase: Phase) {
         stopTimer()
         self.phase = phase
-        remaining = TimeInterval(phase.minutes * 60)
+        remaining = length(of: phase)
     }
 
     func toggle() {
