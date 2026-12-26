@@ -18,8 +18,8 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 [![License: MIT](https://img.shields.io/badge/license-MIT-7C5CFF)](LICENSE)
 
 <picture>
-  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/notchamic-demo-still.jpg">
-  <img src="docs/images/notchamic-demo.webp" alt="Animation: the island opens into a dashboard, then shows AI limits, tools and the clipboard, drops alerts, tucks menu bar icons away and turns into a notch" width="100%">
+  <source media="(prefers-reduced-motion: reduce)" srcset="docs/images/notchamic-demo-1.0.1-still.jpg">
+  <img src="docs/images/notchamic-demo-1.0.1.webp" alt="Animation: the island opens into a dashboard, starts a focus timer, shows AI limits, tools and the clipboard, drops alerts, takes a file and turns into a notch" width="100%">
 </picture>
 
 <sub>An illustration with made-up data. [Screenshots of the real app](#screenshots) are below.</sub>
@@ -30,6 +30,7 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 
 - **Free and open source.** No account, no tracking, no subscription.
 - **Native.** Written in Swift, with no web view and nothing else to install.
+- **Compact.** Only cards with something to show appear, on glass you can make as clear as you like.
 - **For every Mac screen.** Notch, Dynamic Island, or neither.
 
 ## What it does
@@ -42,7 +43,10 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 | 📅 **Next meeting** | What's next and how long until it starts, with a Join button when the event has a link |
 | ✨ **AI limits** | Claude's five-hour and weekly limits, plus tokens per day and per model for Claude Code and Codex |
 | 📝 **Quick note** | One note that is always there and saves itself |
-| ⏱️ **Focus timer** | 25 minutes of focus, 5 minutes of break, and a 15-minute break after every fourth round |
+| ⏱️ **Focus timer** | Rounds of 15 to 90 minutes, 5 minutes of break, and a 15-minute break after every fourth round |
+
+Cards without anything to show hide by themselves, and Settings can turn any of them off. While the note and the timer are
+not in use, they are two small buttons.
 
 ### When something needs you
 
@@ -60,68 +64,62 @@ They fold away by themselves. Rest the pointer on one to keep it. Each kind has 
 |---|---|
 | 📋 **Clipboard history** | Your last 60 copies, with search and pins. Skips what password managers mark as secret |
 | 📥 **File tray** | Drop files or links on the notch, then drag them out or AirDrop them later |
-| 🪟 **Window layouts** | Halves, thirds, centre, maximise, or the next display |
+| ⬇️ **Recent downloads** | Your newest downloads, next to the clipboard |
 | 🔍 **Text from the screen** | Select an area and copy the words in it |
 | 🎨 **Quick actions** | Screenshot, colour picker, keep awake, dark mode, mute and display sleep |
-| ✅ **Reminders and clocks** | Tick off reminders, add new ones, and see the time in other cities |
+| ✅ **Reminders and clocks** | Tick off, add and rename reminders, and see the time in any city |
 | 📊 **System** | CPU, memory, disk and network, and the batteries of your Bluetooth devices |
-| 📷 **Mirror** | A quick look at yourself before the call |
 
 ### A tidy menu bar
 
-Icons that don't fit disappear behind the camera. Tuck the ones you rarely need away and reach them with one click.
+macOS 27 tucks away the icons that don't fit by itself, behind its « button. Notchamic can hide icons too, and lets you
+choose which ones. That is on up to macOS 26 and off from macOS 27, and one switch in Settings changes it.
 
 ## Screenshots
 
 The real app, filled with sample content. Click a picture to see it larger.
 
-### Dashboard on a Dynamic Island
+### Everything at once
 
-Music, your next meeting, AI usage, a quick note and the focus timer. It floats around the island.
+Music, your next meeting, AI usage, a quick note and the focus timer, around a Dynamic Island.
 
-<img src="docs/images/app-dashboard-island.webp" alt="The dashboard around a Dynamic Island, with music, next meeting, AI usage, a note and a focus timer" width="100%">
+<img src="docs/images/app2-dashboard.webp" alt="The dashboard around a Dynamic Island, with music, next meeting, AI usage, a note and a focus timer" width="100%">
 
-### Dashboard on a notch
+### Only what you use
 
-The same dashboard, grown out of the notch. On a screen without either, it hangs from the top edge.
+On a notch, with nothing in the calendar and no note yet: fewer cards, and a narrower panel. On a screen without either, it hangs from the top edge.
 
-<img src="docs/images/app-dashboard-notch.webp" alt="The same dashboard hanging from a notch" width="100%">
+<img src="docs/images/app2-compact-notch.webp" alt="A narrower dashboard hanging from a notch, with music, AI usage and buttons for a new note and the timer" width="100%">
 
 ### AI limits
 
 How much of your Claude and Codex limits is used, with tokens per day and per model.
 
-<img src="docs/images/app-ai-limits.webp" alt="Claude and Codex limits as bars, tokens per day, models and shortcuts to the apps" width="100%">
+<img src="docs/images/app2-ai-limits.webp" alt="Claude and Codex limits as bars, tokens per day and models" width="100%">
 
 ### Tools
 
-System load, quick actions, reminders, world clocks and your latest copies.
+System load, quick actions, reminders, world clocks and the batteries of your devices.
 
-<img src="docs/images/app-tools.webp" alt="System meters, quick actions, reminders, world clocks and recent clips" width="100%">
+<img src="docs/images/app2-tools.webp" alt="System meters, quick actions, reminders, world clocks and device batteries" width="100%">
 
-### Windows, devices and downloads
+### Clipboard and downloads
 
-Move the window you were using, check your batteries and find what you just downloaded.
+Search what you copied, pin what you need often, and find what you just downloaded.
 
-<img src="docs/images/app-windows-devices.webp" alt="Window layouts, batteries of Bluetooth devices and recent downloads" width="100%">
-
-### Clipboard history
-
-Search what you copied, pin what you need often, and click to copy it again.
-
-<img src="docs/images/app-clipboard.webp" alt="A searchable list of copied text, with one pinned" width="100%">
+<img src="docs/images/app2-clipboard-downloads.webp" alt="A searchable list of copied text next to recent downloads" width="100%">
 
 ### File tray
 
 Drop files and links here, then drag them out or AirDrop them all.
 
-<img src="docs/images/app-file-tray.webp" alt="Files and a link waiting in the tray" width="100%">
+<img src="docs/images/app2-file-tray.webp" alt="Files and a link waiting in the tray" width="100%">
 
 ### Alerts
 
 They drop out of the notch and fold away by themselves.
 
-<img src="docs/images/app-alerts.webp" alt="Three alerts: Claude needs you, charger connected, and AirPods Pro connected" width="100%">
+<img src="docs/images/app2-alerts.webp" alt="Three alerts: Claude needs you, charger connected, and AirPods Pro connected" width="100%">
 
 ## Install
 
@@ -137,7 +135,7 @@ brew install --cask rifatwahid/tap/notchamic
 
 1. **Open Notchamic.** macOS blocks it the first time, because the app is not notarized by Apple.
 2. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. macOS may ask for this again after an update.
-3. **Allow Accessibility** when asked.
+3. **Look for it at the top of your screen.** Notchamic has no Dock or menu bar icon at first: rest the pointer on the notch.
 
 | | Homebrew | By hand |
 |---|---|---|
@@ -157,33 +155,43 @@ Your settings and notes stay in both cases. `brew uninstall --zap --cask notcham
 |---|---|
 | Rest the pointer on the notch, or press <kbd>⌃</kbd> <kbd>⌥</kbd> <kbd>N</kbd> | Open the dashboard |
 | Drop a file on the notch | Put it in the file tray |
+| Click a city, or **+** next to Time | Change, remove or add a clock |
+| Click **25 min** under the timer | Change the length of a focus round |
+| Click a reminder's title | Rename it. Press Return to save |
+| Click the gear, or open Notchamic again | Settings, with Quit at the bottom |
+
+In Settings you can choose the cards, how see-through the panel is, the alerts, opening on hover, the shortcut, starting at
+login, and an icon in the menu bar.
+
+**With "Hide menu bar icons with Notchamic" on:**
+
+| Do this | To |
+|---|---|
 | <kbd>⌘</kbd>-drag a menu bar icon to the left of the `┃` divider | Tuck it away |
 | Click the Notchamic icon | See the tucked-away icons, then click or right-click one to use it |
 | <kbd>⌥</kbd>-click the Notchamic icon | Show them in the menu bar again, or hide them |
-| Right-click the Notchamic icon | Settings and Quit |
-
-In Settings you can turn off opening on hover, the shortcut and each kind of alert, start Notchamic at login,
-and choose how soon icons hide again.
 
 ## Permissions
 
-Only Accessibility matters for the menu bar. The rest is optional, and macOS asks when a feature first needs it.
+All of them are optional, and macOS asks when a feature first needs one.
 
 | Permission | What it's for |
 |---|---|
-| **Accessibility** | Finding and clicking menu bar icons, and moving windows |
-| Automation | Reading and controlling your music app or browser tab |
+| Accessibility | Finding and clicking menu bar icons, only if Notchamic hides them |
+| Automation | Reading and controlling your music app or browser tab, and switching dark mode |
 | Calendar, Reminders | Your next meeting and your list |
 | Bluetooth | Alerts and battery levels of your devices |
-| Camera | The mirror |
 | Downloads folder | Recent downloads |
-| Screen Recording | Screenshots, text from the screen, and live pictures of hidden icons where macOS allows them |
+| Screen Recording | Screenshots and text from the screen |
 
 ### Privacy
 
 Notchamic has no account and collects nothing. It goes online for one thing only: the cover picture of the song that
-is playing, from the address that the music app or YouTube gives. Notes, clips and settings stay on your Mac.
+is playing, and only from the picture servers of Spotify and YouTube. Notes, clips and settings stay on your Mac.
 Claude Code and Codex logs are read there to add up usage, and never sent.
+
+The clipboard history is kept in memory only and can be turned off in Settings. Pinned entries are saved on your Mac,
+unencrypted, so don't pin passwords.
 
 ## Help
 
@@ -219,9 +227,18 @@ Notchamic reads `~/.claude/sessions` and adds nothing to Claude's settings.
 </details>
 
 <details>
+<summary><b>I can't find Notchamic after opening it</b></summary>
+
+It has no window and no icon at first. Rest the pointer on the notch, or on the middle of the top edge if your screen has
+neither. To get an icon, open Notchamic again and turn on **Show Notchamic in the menu bar**.
+
+</details>
+
+<details>
 <summary><b>My menu bar icons don't hide</b></summary>
 
-Check that Accessibility is on for Notchamic, and that the icons are to the **left** of the `┃` divider. The divider
+Turn on **Hide menu bar icons with Notchamic** in Settings. Then check that Accessibility is on for Notchamic, and that the
+icons are to the **left** of the `┃` divider. The divider
 stays visible until there is something to hide.
 
 </details>
@@ -229,7 +246,7 @@ stays visible until there is something to hide.
 <details>
 <summary><b>What is the « button in my menu bar?</b></summary>
 
-macOS 27 shows it by itself while icons are hidden. It is not part of Notchamic.
+macOS 27 shows it by itself when icons are hidden or do not fit. It is not part of Notchamic.
 
 </details>
 
@@ -262,6 +279,7 @@ files that Anthropic does not document. An update of either may break those part
 <details>
 <summary><b>How it works</b></summary>
 
+- None of this runs unless **Hide menu bar icons with Notchamic** is on.
 - The divider is a status item. Up to macOS 26, collapsing stretches it to 10 000 pt, which pushes every
   icon to its left off the screen. macOS 27 ignores a divider that wide, so there it becomes just too wide
   for the free space. macOS then leaves it out, with every icon to its left, and shows its own `«` button.
@@ -275,9 +293,8 @@ files that Anthropic does not document. An update of either may break those part
 - Clicking a tray icon briefly re-opens the bar, presses the real item with
   `AXPress` (falling back to a synthetic click), and folds the bar back afterwards.
 
-`build/Notchamic.app/Contents/MacOS/Notchamic --dump` prints what the scanner sees.
-Launch it through `open -n build/Notchamic.app --args --dump /tmp/out.txt` so the
-permissions of the app, not of your terminal, are used.
+A build with `DEBUG_HOOKS=1 scripts/build.sh` adds a log and hooks for testing (`DebugLog.swift`, `DebugHooks.swift`).
+Released builds have none of that, because it would let other programs see and steer the app.
 
 </details>
 
