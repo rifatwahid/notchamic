@@ -58,6 +58,11 @@ final class Settings: ObservableObject {
         didSet { defaults.set(clipboardHistory, forKey: "clipboardHistory") }
     }
 
+    /// Look once a day for a new version.
+    @Published var updateChecks: Bool {
+        didSet { defaults.set(updateChecks, forKey: "updateChecks") }
+    }
+
     /// Notchamic's own icon in the menu bar. Off by default: the notch opens everything.
     @Published var menuBarIcon: Bool {
         didSet { defaults.set(menuBarIcon, forKey: "menuBarIcon") }
@@ -92,6 +97,7 @@ final class Settings: ObservableObject {
             "transparency": 0.7,
             "menuBarIcon": false,
             "clipboardHistory": true,
+            "updateChecks": true,
             "iconHiding": !Self.macOSHidesIcons,
         ])
         autoCollapseSeconds = defaults.double(forKey: "autoCollapseSeconds")
@@ -104,6 +110,7 @@ final class Settings: ObservableObject {
         iconHiding = defaults.bool(forKey: "iconHiding")
         menuBarIcon = defaults.bool(forKey: "menuBarIcon")
         clipboardHistory = defaults.bool(forKey: "clipboardHistory")
+        updateChecks = defaults.bool(forKey: "updateChecks")
         transparency = min(max(defaults.double(forKey: "transparency"), 0), 1)
         hiddenCards = Set(defaults.stringArray(forKey: "hiddenCards") ?? [])
         launchAtLogin = SMAppService.mainApp.status == .enabled

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Builds dist/Notchamic-<version>.dmg, for Apple silicon and Intel, and its checksum.
-# A release needs these and dist/Notchamic.dmg.
+# Builds dist/Notchamic-<version>.dmg, for Apple silicon and Intel, its checksum, and the update feed docs/appcast.xml.
+# A release needs the first two and dist/Notchamic.dmg. Push the feed after the release is on GitHub: installed copies
+# download from there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -26,3 +27,4 @@ hdiutil create -quiet -volname "Notchamic $VERSION" -srcfolder "$STAGE" -fs HFS+
 cp "dist/$DMG" dist/Notchamic.dmg
 (cd dist && shasum -a 256 "$DMG" > "$DMG.sha256")
 echo "Built dist/$DMG"
+scripts/appcast.sh

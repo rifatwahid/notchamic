@@ -64,6 +64,7 @@ final class PermissionState: ObservableObject {
 struct SettingsView: View {
     @ObservedObject private var settings = Settings.shared
     @StateObject private var permissions = PermissionState()
+    @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -168,6 +169,19 @@ struct SettingsView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            GroupBox("Updates") {
+                HStack {
+                    Toggle("Look for a new version once a day", isOn: $settings.updateChecks)
+                    Spacer()
+                    if let version = updates.available {
+                        Button("Update to \(version)…") { updates.openUpdater() }.buttonStyle(.borderedProminent).tint(.brand)
+                    } else {
+                        Button("Check for updates…") { updates.openUpdater() }
+                    }
+                }
+                .padding(8)
+            }
+
             GroupBox("General") {
                 VStack(alignment: .leading, spacing: 10) {
                     Toggle("Launch Notchamic at login", isOn: Binding(
@@ -210,6 +224,7 @@ struct SettingsView: View {
                 Text("Notchamic").font(.system(size: 22, weight: .bold))
                 Text("Your Mac's notch or Dynamic Island, put to work.")
                     .foregroundStyle(.secondary)
+                Text("Version \(UpdateChecker.current)").font(.caption).foregroundStyle(.secondary)
             }
         }
         .padding(.top, 8)

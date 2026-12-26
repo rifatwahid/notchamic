@@ -134,13 +134,17 @@ brew install --cask rifatwahid/tap/notchamic
 **Then, either way:**
 
 1. **Open Notchamic.** macOS blocks it the first time, because the app is not notarized by Apple.
-2. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. macOS may ask for this again after an update.
+2. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. macOS may ask for this again after an update with Homebrew or by hand.
 3. **Look for it at the top of your screen.** Notchamic has no Dock or menu bar icon at first: rest the pointer on the notch.
 
 | | Homebrew | By hand |
 |---|---|---|
-| **Update** | `brew upgrade --cask notchamic` | Quit Notchamic and replace the app in Applications |
+| **Update** | In the app, or `brew upgrade --cask notchamic` | In the app |
 | **Remove** | `brew uninstall --cask notchamic` | Quit it and delete the app |
+
+**Updates:** Notchamic looks once a day for a new version and tells you in the notch. Click the message, then **Install Update**.
+Settings has a button to look right away, and a switch to turn the daily check off. Versions before 1.0.2 can't do this yet,
+so replace those once by hand or with Homebrew.
 
 Your settings and notes stay in both cases. `brew uninstall --zap --cask notchamic` removes those too.
 
@@ -186,8 +190,9 @@ All of them are optional, and macOS asks when a feature first needs one.
 
 ### Privacy
 
-Notchamic has no account and collects nothing. It goes online for one thing only: the cover picture of the song that
-is playing, and only from the picture servers of Spotify and YouTube. Notes, clips and settings stay on your Mac.
+Notchamic has no account and collects nothing. It goes online for two things only: the cover picture of the song that is
+playing, from the picture servers of Spotify and YouTube, and once a day the version number of the newest release, from its
+website on GitHub. You can turn the second one off in Settings. Notes, clips and settings stay on your Mac.
 Claude Code and Codex logs are read there to add up usage, and never sent.
 
 The clipboard history is kept in memory only and can be turned off in Settings. Pinned entries are saved on your Mac,
@@ -293,6 +298,10 @@ files that Anthropic does not document. An update of either may break those part
 - Clicking a tray icon briefly re-opens the bar, presses the real item with
   `AXPress` (falling back to a synthetic click), and folds the bar back afterwards.
 
+Updates are installed by [Sparkle](https://sparkle-project.org). It runs in a small app of its own inside Notchamic, because
+it needs a weaker protection against foreign code than an app with your permissions should have. The feed and every
+download are signed with a key that only the maintainer has, and anything else is refused.
+
 A build with `DEBUG_HOOKS=1 scripts/build.sh` adds a log and hooks for testing (`DebugLog.swift`, `DebugHooks.swift`).
 Released builds have none of that, because it would let other programs see and steer the app.
 
@@ -300,4 +309,4 @@ Released builds have none of that, because it would let other programs see and s
 
 ## License
 
-[MIT](LICENSE) © Rifat Wahid Alif. If Notchamic is useful to you, a ⭐ helps others find it.
+[MIT](LICENSE) © Rifat Wahid Alif. Updates use [Sparkle](https://github.com/sparkle-project/Sparkle), also under the MIT license. If Notchamic is useful to you, a ⭐ helps others find it.

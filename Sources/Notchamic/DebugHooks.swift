@@ -16,6 +16,7 @@ extension NotchHubController {
             "alert": { [weak self] in
                 self?.models.alerts.post(IslandAlert(symbol: "bolt.fill", tint: .green, title: "Charger connected", detail: "Battery at 80%"))
             },
+            "alertclick": { [weak self] in self?.models.alerts.activate() },
             "hiding": { Settings.shared.iconHiding.toggle() },
             "icon": { Settings.shared.menuBarIcon.toggle() },
             "hide": { [weak self] in self?.manager.toggleExpandedInPlace() },

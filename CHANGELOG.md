@@ -1,0 +1,42 @@
+# What's new
+
+## 1.0.2
+
+### New
+- **Updates from the app.** Notchamic looks once a day for a new version and tells you in the notch. Click it to see what's new and update. Settings has a button to check right away, and a switch to turn the daily check off.
+- Settings tells you when Calendar or Reminders access was refused, and where to change it.
+
+### Fixed
+- Turning off the clipboard history also removes what it had collected. Pinned entries stay.
+- A garbled sentence about Screen Recording in Settings.
+
+## 1.0.1
+
+### New
+- **See-through panel.** Dark glass instead of black, with a slider in Settings.
+- **Only what you use.** Cards without anything to show hide, and the panel gets narrower. Settings can turn cards off.
+- **Clipboard and recent downloads on one page**, and device batteries on the Tools page.
+- **Edit everything:** clocks for any city, the length of a focus round, and the titles of reminders.
+- **No menu bar icon at first.** Settings can bring it back. Rest the pointer on the notch to open Notchamic.
+- **Hiding menu bar icons is a switch now.** It is off from macOS 27, which tucks icons away by itself, and on before that.
+
+### Fixed
+- Play, next and seek now reach the YouTube tab that is on the card, also with several tabs open.
+- An open but idle music app no longer hides a paused song.
+- ⌘C, ⌘V and ⌘Z work in the note and the search field.
+- A file dragged onto the notch always opens the file tray.
+- The AI page fits when Codex reports its limits.
+- Clicks beside the panel reach what is there, and close it.
+
+### Security
+- Other programs can no longer load code into Notchamic and use its permissions.
+- Covers are only loaded from the picture servers of Spotify and YouTube, and only real YouTube pages are read.
+- The Join button no longer accepts lookalike meeting addresses.
+- The clipboard history can be turned off.
+
+### Removed
+- Window layouts, the camera mirror and the AI app shortcuts.
+
+## 1.0.0
+
+The first version.

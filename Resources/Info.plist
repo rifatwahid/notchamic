@@ -15,9 +15,9 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.1</string>
+	<string>1.0.2</string>
 	<key>CFBundleVersion</key>
-	<string>7</string>
+	<string>8</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>14.0</string>
 	<key>LSUIElement</key>
@@ -40,5 +40,17 @@
 	<string>Notchamic shows and completes your reminders in the notch.</string>
 	<key>NSRemindersUsageDescription</key>
 	<string>Notchamic shows and completes your reminders in the notch.</string>
+	<key>SUAllowsAutomaticUpdates</key>
+	<false/>
+	<key>SUEnableAutomaticChecks</key>
+	<false/>
+	<key>SUFeedURL</key>
+	<string>https://rifatwahid.github.io/notchamic/appcast.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>4ZuTfNWmT56/IjgSLsTFot7y30GL7BGjJZFlLzF6OEQ=</string>
+	<key>SURequireSignedFeed</key>
+	<true/>
+	<key>SUVerifyUpdateBeforeExtraction</key>
+	<true/>
 </dict>
 </plist>

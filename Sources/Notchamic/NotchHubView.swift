@@ -30,6 +30,7 @@ struct NotchShape: Shape {
 struct NotchHubView: View {
     @ObservedObject var state: NotchState
     @ObservedObject var alerts: AlertCenter
+    @ObservedObject private var updates = UpdateChecker.shared
     @ObservedObject var layout: HubLayout
     @ObservedObject private var settings = Settings.shared
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
@@ -168,7 +169,10 @@ struct NotchHubView: View {
 
             HStack(spacing: 10) {
                 BatteryBadge(battery: models.battery)
-                iconButton("gearshape", help: "Notchamic settings", action: onOpenSettings)
+                iconButton("gearshape", help: updates.available.map { "Settings. Notchamic \($0) is available" } ?? "Notchamic settings", action: onOpenSettings)
+                    .overlay(alignment: .topTrailing) {
+                        if updates.available != nil { Circle().fill(Color.brand).frame(width: 7, height: 7).allowsHitTesting(false) }
+                    }
                 iconButton("xmark", help: "Close", action: onClose)
             }
             .padding(.trailing, 26)

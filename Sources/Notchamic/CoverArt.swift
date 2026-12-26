@@ -1,6 +1,6 @@
 import AppKit
 
-/// Loads the cover of the current track. This is the only thing Notchamic goes online for.
+/// Loads the cover of the current track. Besides `UpdateChecker`, this is the only thing Notchamic goes online for.
 ///
 /// The address comes from a music app or a web page, so it is not trusted: only the picture servers of Spotify
 /// and YouTube are asked, also after a redirect, and only for pictures of a sensible size.

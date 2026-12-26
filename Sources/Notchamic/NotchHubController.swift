@@ -62,6 +62,7 @@ final class NotchHubController {
         startPointerTimer()
         deviceAlerts.start()
         claudeActivity.update()
+        UpdateChecker.shared.start(alerts: models.alerts)
         NotificationCenter.default.addObserver(
             forName: .notchamicAlertSettingsChanged, object: nil, queue: .main
         ) { [weak self] _ in
