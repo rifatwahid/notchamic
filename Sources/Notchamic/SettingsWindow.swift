@@ -40,6 +40,8 @@ final class SettingsWindowController {
 final class PermissionState: ObservableObject {
     @Published var accessibility = Permissions.accessibilityGranted
     @Published var screenRecording = Permissions.screenRecordingGranted
+    @Published var calendarRefused = Permissions.calendarRefused
+    @Published var remindersRefused = Permissions.remindersRefused
     private var timer: Timer?
 
     init() {
@@ -49,6 +51,9 @@ final class PermissionState: ObservableObject {
                 let accessibility = Permissions.accessibilityGranted, screenRecording = Permissions.screenRecordingGranted
                 if accessibility != self.accessibility { self.accessibility = accessibility }
                 if screenRecording != self.screenRecording { self.screenRecording = screenRecording }
+                let calendar = Permissions.calendarRefused, reminders = Permissions.remindersRefused
+                if calendar != self.calendarRefused { self.calendarRefused = calendar }
+                if reminders != self.remindersRefused { self.remindersRefused = reminders }
             }
         }
     }
@@ -80,13 +85,22 @@ struct SettingsView: View {
                     }
                     PermissionRow(
                         title: "Screen Recording",
-                        detail: "Optional. For and copying text from the screen.",
+                        detail: "Optional. For screenshots and copying text from the screen.",
                         granted: permissions.screenRecording,
                         grant: {
                             Permissions.requestScreenRecording()
                             Permissions.openScreenRecordingSettings()
                         }
                     )
+                    // Only after a no. Otherwise the cards ask by themselves.
+                    if permissions.calendarRefused {
+                        Divider()
+                        PermissionRow(title: "Calendar", detail: "Optional. Shows your next event.", granted: false, grant: Permissions.openCalendarSettings)
+                    }
+                    if permissions.remindersRefused {
+                        Divider()
+                        PermissionRow(title: "Reminders", detail: "Optional. Shows, adds and completes reminders.", granted: false, grant: Permissions.openRemindersSettings)
+                    }
                 }
                 .padding(8)
             }

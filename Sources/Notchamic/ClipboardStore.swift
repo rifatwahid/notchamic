@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 struct ClipEntry: Identifiable, Codable, Equatable {
@@ -19,6 +20,7 @@ final class ClipboardStore: ObservableObject {
     private let pasteboard = NSPasteboard.general
     private var changeCount: Int
     private var timer: Timer?
+    private var historySwitch: AnyCancellable?
     private let maxEntries = 60
     private let pinnedKey = "clipboardPinned"
 
@@ -37,6 +39,10 @@ final class ClipboardStore: ObservableObject {
             entries = saved
         }
         setPolling(true)
+        // Turning the history off also forgets what it holds.
+        historySwitch = Settings.shared.$clipboardHistory.sink { [weak self] isOn in
+            if !isOn { self?.clearUnpinned() }
+        }
     }
 
     /// macOS does not tell when something is copied, so this looks for it. Not while the display sleeps.

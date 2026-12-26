@@ -75,7 +75,7 @@ final class QuickActions: ObservableObject {
             let hex = String(format: "#%02X%02X%02X", Int((color.redComponent * 255).rounded()), Int((color.greenComponent * 255).rounded()), Int((color.blueComponent * 255).rounded()))
             NSPasteboard.general.clearContents()
             NSPasteboard.general.setString(hex, forType: .string)
-            MainActor.assumeIsolated { self?.announce?("eyedropper", "Colour copied", hex) }
+            MainActor.assumeIsolated { self?.announce?("eyedropper", "Color copied", hex) }
         }
     }
 
