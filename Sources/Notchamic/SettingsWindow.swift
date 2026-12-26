@@ -147,11 +147,25 @@ struct SettingsView: View {
                         get: { settings.launchAtLogin },
                         set: { settings.setLaunchAtLogin($0) }
                     ))
+                    Toggle("Show Notchamic in the menu bar", isOn: Binding(
+                        get: { settings.showsMenuBarIcon },
+                        set: { settings.menuBarIcon = $0 }
+                    ))
+                    .disabled(settings.iconHiding)
+                    .help(settings.iconHiding ? "Hiding menu bar icons needs it." : "")
                     Toggle("Open the notch when the pointer rests on it", isOn: $settings.hoverEnabled)
                     Toggle("Open the notch with ⌃⌥N", isOn: $settings.hotkeyEnabled)
                 }
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            HStack {
+                Text("To open Settings, click the gear in the dashboard, or open Notchamic again.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Quit Notchamic") { NSApp.terminate(nil) }
             }
         }
         .padding(24)

@@ -101,6 +101,9 @@ final class NotchHubController {
             center.addObserver(forName: Notification.Name("notchamic.debug.hiding"), object: nil, queue: .main) { _ in
                 MainActor.assumeIsolated { Settings.shared.iconHiding.toggle() }
             }
+            center.addObserver(forName: Notification.Name("notchamic.debug.icon"), object: nil, queue: .main) { _ in
+                MainActor.assumeIsolated { Settings.shared.menuBarIcon.toggle() }
+            }
             center.addObserver(forName: Notification.Name("notchamic.debug.tray"), object: nil, queue: .main) { [weak self] _ in
                 MainActor.assumeIsolated { self?.manager.dropdown.toggle() }
             }

@@ -40,6 +40,13 @@ final class MenuBarManager: NSObject {
         toggleItem.autosaveName = "notchamic.toggle"
         dividerItem.autosaveName = "notchamic.divider"
         configureItems()
+        showItems()
+    }
+
+    private func showItems() {
+        // A hidden item forgets its place, and the divider has to be left of the icon.
+        Self.seedPreferredPositions()
+        toggleItem.isVisible = settings.showsMenuBarIcon
         dividerItem.isVisible = settings.iconHiding
     }
 
@@ -47,16 +54,19 @@ final class MenuBarManager: NSObject {
     private func applyHidingSetting() {
         dropdown.hide()
         setCollapsed(false)
-        dividerItem.isVisible = settings.iconHiding
+        showItems()
         rebuildMenu()
-        if settings.iconHiding { setCollapsed(true) }
+        guard settings.iconHiding else { return }
+        // The items need a moment to find their place.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in self?.setCollapsed(true) }
     }
 
     func start() {
         // Give AppKit a moment to lay the items out before checking their order.
         hub.start()
         watchForDraggedIcons()
-        hidingChange = settings.$iconHiding.removeDuplicates().dropFirst()
+        hidingChange = settings.$iconHiding.combineLatest(settings.$menuBarIcon)
+            .removeDuplicates { $0 == $1 }.dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.applyHidingSetting() } }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in

@@ -53,6 +53,14 @@ final class Settings: ObservableObject {
         didSet { defaults.set(iconHiding, forKey: "iconHiding") }
     }
 
+    /// Notchamic's own icon in the menu bar. Off by default: the notch opens everything.
+    @Published var menuBarIcon: Bool {
+        didSet { defaults.set(menuBarIcon, forKey: "menuBarIcon") }
+    }
+
+    /// Hiding icons needs it, to list them and as the end of the hidden part.
+    var showsMenuBarIcon: Bool { menuBarIcon || iconHiding }
+
     static let macOSHidesIcons = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
 
     /// How see-through the open panel is, from 0 (black) to 1 (only blurred).
@@ -77,6 +85,7 @@ final class Settings: ObservableObject {
             "bluetoothAlerts": true,
             "claudeAlerts": true,
             "transparency": 0.7,
+            "menuBarIcon": false,
             "iconHiding": !Self.macOSHidesIcons,
         ])
         autoCollapseSeconds = defaults.double(forKey: "autoCollapseSeconds")
@@ -87,6 +96,7 @@ final class Settings: ObservableObject {
         bluetoothAlerts = defaults.bool(forKey: "bluetoothAlerts")
         claudeAlerts = defaults.bool(forKey: "claudeAlerts")
         iconHiding = defaults.bool(forKey: "iconHiding")
+        menuBarIcon = defaults.bool(forKey: "menuBarIcon")
         transparency = min(max(defaults.double(forKey: "transparency"), 0), 1)
         hiddenCards = Set(defaults.stringArray(forKey: "hiddenCards") ?? [])
         launchAtLogin = SMAppService.mainApp.status == .enabled
