@@ -2,9 +2,9 @@ import AppKit
 import ApplicationServices
 import CoreGraphics
 
-/// Notchamic needs two privacy permissions:
-/// - Accessibility: find other apps' menu bar items and press them.
-/// - Screen Recording: take pictures of those items so the tray shows live icons.
+/// The two permissions that macOS does not ask for by itself. Both are optional:
+/// - Accessibility: find other apps' menu bar items and press them, only for hiding icons.
+/// - Screen Recording: screenshots, text from the screen, and pictures of hidden icons.
 enum Permissions {
     static var accessibilityGranted: Bool { AXIsProcessTrusted() }
     static var screenRecordingGranted: Bool { CGPreflightScreenCaptureAccess() }

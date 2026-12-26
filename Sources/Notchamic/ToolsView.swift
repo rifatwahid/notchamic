@@ -95,11 +95,7 @@ private struct ActionsCard: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if let message = actions.message {
-                caption(message).foregroundStyle(Color.green)
-            } else {
-                caption("Quick actions")
-            }
+            caption("Quick actions")
             LazyVGrid(columns: columns, spacing: 6) {
                 tile("cup.and.saucer.fill", "Awake", active: actions.keepAwake) { actions.toggleKeepAwake() }
                 tile("moon.fill", "Dark", active: actions.darkMode) { actions.toggleDarkMode() }
@@ -148,65 +144,52 @@ private struct ActionsCard: View {
 private struct RemindersCard: View {
     @ObservedObject var store: RemindersStore
     @FocusState private var isAdding: Bool
+    @FocusState private var editing: String?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             caption("Reminders")
-            switch store.status {
-            case .unknown:
-                ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .denied:
-                VStack(spacing: 5) {
-                    Text("Reminders access is off").font(.system(size: 12, weight: .semibold))
-                    Button("Open Settings") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Reminders") {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                    .controlSize(.small)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .ready:
-                if store.items.isEmpty {
-                    Text("All done.").font(.system(size: 11)).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
-                } else {
-                    ScrollView(.vertical, showsIndicators: false) {
-                        VStack(alignment: .leading, spacing: 5) {
-                            ForEach(store.items.prefix(6)) { item in
-                                HStack(alignment: .top, spacing: 6) {
-                                    Button { store.complete(item) } label: {
-                                        Image(systemName: "circle").font(.system(size: 12)).foregroundStyle(.secondary)
-                                    }
-                                    .buttonStyle(.plain)
-                                    VStack(alignment: .leading, spacing: 0) {
-                                        // Click the title to change it.
-                                        TextField("", text: store.title(of: item))
-                                            .textFieldStyle(.plain)
-                                            .font(.system(size: 11))
-                                            .onSubmit { store.saveTitle(of: item) }
-                                        if let due = item.due {
-                                            Text(due.formatted(date: .abbreviated, time: .omitted))
-                                                .font(.system(size: 9))
-                                                .foregroundStyle(due < Date() ? Color.red : Color.secondary)
-                                        }
+            if store.items.isEmpty {
+                Text("All done.").font(.system(size: 11)).foregroundStyle(.secondary).frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                ScrollView(.vertical, showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 5) {
+                        ForEach(store.items.prefix(6)) { item in
+                            HStack(alignment: .top, spacing: 6) {
+                                Button { store.complete(item) } label: {
+                                    Image(systemName: "circle").font(.system(size: 12)).foregroundStyle(.secondary)
+                                }
+                                .buttonStyle(.plain)
+                                VStack(alignment: .leading, spacing: 0) {
+                                    // Click the title to change it.
+                                    TextField("", text: store.title(of: item))
+                                        .textFieldStyle(.plain)
+                                        .font(.system(size: 11))
+                                        .focused($editing, equals: item.id)
+                                        .onSubmit { store.saveTitles() }
+                                    if let due = item.due {
+                                        Text(due.formatted(date: .abbreviated, time: .omitted))
+                                            .font(.system(size: 9))
+                                            .foregroundStyle(item.isOverdue ? Color.red : Color.secondary)
                                     }
                                 }
                             }
                         }
                     }
                 }
-                TextField("Add reminder", text: $store.newTitle)
-                    .textFieldStyle(.plain)
-                    .font(.system(size: 11))
-                    .padding(.horizontal, 8)
-                    .padding(.vertical, 5)
-                    .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.1)))
-                    .onSubmit { store.add() }
-                    .focused($isAdding)
-                    .onAppear { if store.items.isEmpty { DispatchQueue.main.async { isAdding = true } } }
             }
+            TextField("Add reminder", text: $store.newTitle)
+                .textFieldStyle(.plain)
+                .font(.system(size: 11))
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
+                .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Color.white.opacity(0.1)))
+                .onSubmit { store.add() }
+                .focused($isAdding)
+                .onAppear { if store.items.isEmpty { DispatchQueue.main.async { isAdding = true } } }
         }
         .card()
+        .onChange(of: editing) { old, _ in if old != nil { store.saveTitles() } }
     }
 }
 
@@ -286,30 +269,17 @@ private struct DevicesCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             caption("Devices")
-            if devices.devices.isEmpty {
-                VStack(spacing: 4) {
-                    if devices.isLoading {
-                        ProgressView().controlSize(.small)
-                    } else {
-                        Image(systemName: "airpodspro").font(.system(size: 22)).foregroundStyle(.secondary)
-                        Text("No Bluetooth batteries").font(.system(size: 11, weight: .semibold))
-                        Text("Connect AirPods, a keyboard or a mouse.").font(.system(size: 10)).foregroundStyle(.secondary).multilineTextAlignment(.center)
-                    }
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 8) {
-                        ForEach(devices.devices) { device in
-                            HStack(spacing: 8) {
-                                Image(systemName: device.symbol).font(.system(size: 14)).frame(width: 20)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(device.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
-                                    Text(device.levels.map { $0.label.isEmpty ? "\($0.percent)%" : "\($0.label) \($0.percent)%" }.joined(separator: "  "))
-                                        .font(.system(size: 10))
-                                        .foregroundStyle(.secondary)
-                                        .monospacedDigit()
-                                }
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 8) {
+                    ForEach(devices.devices) { device in
+                        HStack(spacing: 8) {
+                            Image(systemName: device.symbol).font(.system(size: 14)).frame(width: 20)
+                            VStack(alignment: .leading, spacing: 1) {
+                                Text(device.name).font(.system(size: 11, weight: .semibold)).lineLimit(1)
+                                Text(device.levels.map { $0.label.isEmpty ? "\($0.percent)%" : "\($0.label) \($0.percent)%" }.joined(separator: "  "))
+                                    .font(.system(size: 10))
+                                    .foregroundStyle(.secondary)
+                                    .monospacedDigit()
                             }
                         }
                     }

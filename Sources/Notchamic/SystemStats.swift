@@ -13,6 +13,7 @@ final class SystemStats: ObservableObject {
     @Published private(set) var uploadRate: Double = 0
 
     private var timer: Timer?
+    private var diskSampled = Date.distantPast
     private var lastTicks: (user: UInt32, system: UInt32, idle: UInt32, nice: UInt32)?
     private var lastNet: (down: UInt64, up: UInt64, at: Date)?
 
@@ -31,7 +32,8 @@ final class SystemStats: ObservableObject {
     private func sample() {
         sampleCPU()
         sampleMemory()
-        sampleDisk()
+        // Asking for the free space can be slow, and it hardly changes.
+        if Date().timeIntervalSince(diskSampled) > 30 { sampleDisk() }
         sampleNetwork()
     }
 
@@ -68,6 +70,7 @@ final class SystemStats: ObservableObject {
     }
 
     private func sampleDisk() {
+        diskSampled = Date()
         let keys: Set<URLResourceKey> = [.volumeTotalCapacityKey, .volumeAvailableCapacityForImportantUsageKey]
         guard let values = try? URL(fileURLWithPath: "/").resourceValues(forKeys: keys),
               let total = values.volumeTotalCapacity,

@@ -8,6 +8,8 @@ final class RemindersStore: ObservableObject {
         let id: String
         let title: String
         let due: Date?
+        /// Due before now, or before today if it has no time.
+        let isOverdue: Bool
         fileprivate let reminder: SendableReminder
     }
 
@@ -52,7 +54,7 @@ final class RemindersStore: ObservableObject {
                 guard let self else { return }
                 self.items = wrapped
                     .map { Item(id: $0.value.calendarItemIdentifier, title: $0.value.title ?? "Untitled",
-                                due: $0.value.dueDateComponents?.date, reminder: $0) }
+                                due: $0.value.dueDateComponents?.date, isOverdue: Self.isOverdue($0.value.dueDateComponents), reminder: $0) }
                     .sorted { lhs, rhs in
                         switch (lhs.due, rhs.due) {
                         case let (a?, b?): return a < b
@@ -69,17 +71,31 @@ final class RemindersStore: ObservableObject {
         Binding(get: { [weak self] in self?.drafts[item.id] ?? item.title }, set: { [weak self] in self?.drafts[item.id] = $0 })
     }
 
-    func saveTitle(of item: Item) {
-        guard let title = drafts.removeValue(forKey: item.id)?.trimmingCharacters(in: .whitespaces), !title.isEmpty, title != item.title else { return }
-        item.reminder.value.title = title
-        try? store.save(item.reminder.value, commit: true)
+    /// Saves every title that was changed. Called when a field is left, and when the hub closes.
+    func saveTitles() {
+        guard !drafts.isEmpty else { return }
+        for item in items {
+            guard let title = drafts[item.id]?.trimmingCharacters(in: .whitespaces), !title.isEmpty, title != item.title else { continue }
+            item.reminder.value.title = title
+            try? store.save(item.reminder.value, commit: true)
+        }
+        // What could not be saved shows its old title again.
+        drafts = [:]
         fetch()
     }
 
     func complete(_ item: Item) {
         item.reminder.value.isCompleted = true
-        try? store.save(item.reminder.value, commit: true)
+        guard (try? store.save(item.reminder.value, commit: true)) != nil else {
+            item.reminder.value.isCompleted = false
+            return
+        }
         items.removeAll { $0.id == item.id }
+    }
+
+    private static func isOverdue(_ due: DateComponents?) -> Bool {
+        guard let due, let date = due.date else { return false }
+        return due.hour == nil ? date < Calendar.current.startOfDay(for: Date()) : date < Date()
     }
 
     func add() {
@@ -88,7 +104,7 @@ final class RemindersStore: ObservableObject {
         let reminder = EKReminder(eventStore: store)
         reminder.title = title
         reminder.calendar = calendar
-        try? store.save(reminder, commit: true)
+        guard (try? store.save(reminder, commit: true)) != nil else { return }
         newTitle = ""
         fetch()
     }

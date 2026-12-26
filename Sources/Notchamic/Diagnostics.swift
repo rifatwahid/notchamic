@@ -30,6 +30,7 @@ enum Diagnostics {
         return isFine
     }
 
+    #if DEBUG_HOOKS
     /// Prints permissions, display geometry and every menu bar item the scanner can see.
     static func dump(to path: String?) {
         var lines: [String] = []
@@ -56,7 +57,7 @@ enum Diagnostics {
         }
 
         MainActor.assumeIsolated {
-            let screen = NotchGeometry.preferredScreen()
+            guard let screen = NotchGeometry.preferredScreen() else { return }
             let hidden = MenuBarScanner.hiddenItems(in: items, on: screen)
             lines.append("hidden on \(screen.localizedName): \(hidden.map(\.appName))")
         }
@@ -66,7 +67,7 @@ enum Diagnostics {
         let summary = ClaudeAggregator.summarize(records, plan: .auto)
         lines.append("claude: records=\(records.count) block=\(summary.blockTokens)/\(summary.limit) blockEnd=\(String(describing: summary.blockEnd)) today=\(summary.today) week=\(summary.week) daily=\(summary.daily.map(\.tokens)) models=\(summary.models.prefix(3).map { "\($0.name):\($0.tokens)" }) scan=\(String(format: "%.2f", Date().timeIntervalSince(started)))s")
         let codex = CodexLogScanner().summarize(days: 14)
-        lines.append("codex: today=\(codex.today) week=\(codex.week) limits=\(codex.limits.count) last=\(String(describing: codex.lastActivity))")
+        lines.append("codex: today=\(codex.today) week=\(codex.week) limits=\(codex.limits.count)")
 
         let text = lines.joined(separator: "\n") + "\n"
         print(text, terminator: "")
@@ -74,4 +75,5 @@ enum Diagnostics {
             try? text.write(toFile: path, atomically: true, encoding: .utf8)
         }
     }
+    #endif
 }

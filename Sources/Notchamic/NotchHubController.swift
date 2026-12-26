@@ -2,16 +2,14 @@ import AppKit
 import Combine
 import SwiftUI
 
-/// The notch hub: a black panel that grows out of the notch when the pointer rests on it.
+/// The notch hub: a panel that grows out of the notch when the pointer rests on it.
 @MainActor
 final class NotchHubController {
-    private unowned let manager: MenuBarManager
+    unowned let manager: MenuBarManager
     let state: NotchState
     let models = HubModels()
 
-    private var panel: NotchPanel?
-    private var expandWork: DispatchWorkItem?
-    private var collapseWork: DispatchWorkItem?
+    private(set) var panel: NotchPanel?
     private var globalMonitor: Any?
     private var localMonitor: Any?
     private var cancellables: Set<AnyCancellable> = []
@@ -24,6 +22,9 @@ final class NotchHubController {
     private var pointerTimer: Timer?
     private var hoverTicks = 0
     private var outsideSince: Date?
+    private var idleDragCount = 0
+    /// The page whose data is being loaded, while the hub is open.
+    private var activePage: NotchPage?
 
     private let settings = Settings.shared
     private lazy var layout = HubLayout(models: models)
@@ -32,7 +33,7 @@ final class NotchHubController {
 
     init(manager: MenuBarManager) {
         self.manager = manager
-        self.state = NotchState(geometry: NotchGeometry(screen: NotchGeometry.preferredScreen()))
+        self.state = NotchState(geometry: NotchGeometry(screen: NotchGeometry.preferredScreen() ?? NSScreen()))
     }
 
     func start() {
@@ -45,7 +46,7 @@ final class NotchHubController {
             onOpenSettings: { [weak self] in self?.openSettings() },
             onClose: { [weak self] in self?.collapse() }
         )
-        let hosting = HoverHostingView(rootView: view)
+        let hosting = HubHostingView(rootView: view)
         // Without this the hosting view forces the window to at least the size of the
         // expanded content, so the closed hub would cover part of the menu bar.
         hosting.sizingOptions = []
@@ -71,57 +72,19 @@ final class NotchHubController {
         }
         DebugLog.write("start panel frame=\(panel.frame) screen=\(state.geometry.screen.frame) hasNotch=\(state.geometry.hasNotch) notch=\(state.geometry.notchSize)")
 
-        if DebugLog.enabled {
-            let center = DistributedNotificationCenter.default()
-            center.addObserver(forName: Notification.Name("notchamic.debug.expand"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.expand(sticky: true) }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.collapse"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.collapse() }
-            }
-            for page in NotchPage.allCases {
-                center.addObserver(forName: Notification.Name("notchamic.debug.page.\(page.rawValue)"), object: nil, queue: .main) { [weak self] _ in
-                    MainActor.assumeIsolated { self?.state.page = page }
-                }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.tabs"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.models.music.debugDumpTabs() }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.playpause"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.models.music.playPause() }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.alert"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated {
-                    self?.models.alerts.post(IslandAlert(symbol: "bolt.fill", tint: .green, title: "Charger connected", detail: "Battery at 80%"))
-                }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.back10"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.models.music.skip(by: -10) }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.hiding"), object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { Settings.shared.iconHiding.toggle() }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.icon"), object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { Settings.shared.menuBarIcon.toggle() }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.tray"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.manager.dropdown.toggle() }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.trayclick"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.manager.dropdown.activateFirst() }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.hide"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.manager.toggleExpandedInPlace() }
-            }
-            center.addObserver(forName: Notification.Name("notchamic.debug.snapshot"), object: nil, queue: .main) { [weak self] _ in
-                MainActor.assumeIsolated { self?.writeSnapshot() }
-            }
-        }
+        #if DEBUG_HOOKS
+        installDebugHooks()
+        #endif
 
         NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
         ) { [weak self] _ in
             MainActor.assumeIsolated { self?.screensChanged() }
+        }
+        for (name, asleep) in [(NSWorkspace.screensDidSleepNotification, true), (NSWorkspace.screensDidWakeNotification, false)] {
+            NSWorkspace.shared.notificationCenter.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.setAsleep(asleep) }
+            }
         }
 
         state.$page
@@ -144,12 +107,36 @@ final class NotchHubController {
         pointerTimer = Timer.scheduledTimer(withTimeInterval: 0.1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.pointerTick() }
         }
+        pointerTimer?.tolerance = 0.03
+    }
+
+    /// Nothing to watch while the display sleeps.
+    private func setAsleep(_ asleep: Bool) {
+        pointerTimer?.invalidate()
+        if !asleep { startPointerTimer() }
+        models.clipboard.setPolling(!asleep)
+        claudeActivity.setPaused(asleep)
+    }
+
+    /// A file or link that is dragged onto the notch opens the file tray, also with hovering turned off.
+    private func isDragging(_ mouse: NSPoint) -> Bool {
+        let board = NSPasteboard(name: .drag)
+        guard NSEvent.pressedMouseButtons & 1 == 1 else {
+            idleDragCount = board.changeCount
+            return false
+        }
+        return board.changeCount != idleDragCount && state.geometry.collapsedFrame.insetBy(dx: -24, dy: -24).contains(mouse)
+            && board.availableType(from: [.fileURL, .URL]) != nil
     }
 
     private func pointerTick() {
         let mouse = NSEvent.mouseLocation
         if state.isExpanded {
             watchPointer(mouse: mouse)
+            return
+        }
+        if isDragging(mouse) {
+            expand(page: .files)
             return
         }
         if models.alerts.current != nil {
@@ -181,26 +168,21 @@ final class NotchHubController {
         }
     }
 
-    /// The visible black shape in screen coordinates, with a little slack.
-    private var hubRect: NSRect {
+    /// The visible shape in screen coordinates.
+    private var hubFrame: NSRect {
         let frame = state.geometry.screen.frame
         let size = CGSize(width: layout.width(for: state.page, geometry: state.geometry), height: NotchGeometry.contentSize.height)
         let height = size.height + state.geometry.topInset
-        return NSRect(x: frame.midX - size.width / 2, y: frame.maxY - height, width: size.width, height: height + 60)
-            .insetBy(dx: -10, dy: 0)
-            .offsetBy(dx: 0, dy: -10)
-    }
-
-    private func startWatchingPointer() {
-        outsideSince = nil
-    }
-
-    private func stopWatchingPointer() {
-        outsideSince = nil
+        return NSRect(x: frame.midX - size.width / 2, y: frame.maxY - height, width: size.width, height: height)
     }
 
     private func watchPointer(mouse: NSPoint) {
-        let inside = hubRect.contains(mouse)
+        let frame = hubFrame
+        // The panel is wider than the shape. Beside it, clicks belong to what is there. Not during a drag, though.
+        if NSEvent.pressedMouseButtons == 0 { panel?.ignoresMouseEvents = !frame.contains(mouse) }
+
+        // A little slack, and beyond the screen edge, where the pointer stops at the top pixel row.
+        let inside = NSRect(x: frame.minX - 10, y: frame.minY - 10, width: frame.width + 20, height: frame.height + 70).contains(mouse)
         // Keep the hub open while the user is typing in a field (search, notes).
         let isTyping = panel?.firstResponder is NSTextView
         if inside || isSticky || isTyping {
@@ -231,9 +213,6 @@ final class NotchHubController {
     func expand(page: NotchPage? = nil, sticky: Bool = false) {
         guard let panel else { return }
         DebugLog.write("expand page=\(String(describing: page)) sticky=\(sticky) collapsedFrame=\(state.geometry.collapsedFrame) expandedFrame=\(state.geometry.expandedFrame)")
-        expandWork?.cancel()
-        collapseWork?.cancel()
-
         refreshGeometry()
         if let page { state.page = page }
         isSticky = sticky
@@ -242,7 +221,11 @@ final class NotchHubController {
         layout.setExpanded(true)
         state.isExpanded = true
         models.alerts.isBlocked = true
-        startWatchingPointer()
+        models.battery.refresh()
+        models.focus.pomodoro.refreshDay()
+        // Opened with the keyboard, so the keyboard has to reach it, at least Escape.
+        if sticky { panel.makeKey() }
+        outsideSince = nil
         installMonitors()
         pageChanged()
     }
@@ -250,33 +233,44 @@ final class NotchHubController {
     func collapse() {
         guard state.isExpanded else { return }
         DebugLog.write("collapse mouse=\(NSEvent.mouseLocation)")
-        expandWork?.cancel()
-        collapseWork?.cancel()
         isSticky = false
         isArmed = false
         hoverTicks = 0
         state.isExpanded = false
         layout.setExpanded(false)
         models.alerts.isBlocked = false
-        stopWatchingPointer()
+        outsideSince = nil
         removeMonitors()
         models.music.setActive(false)
         models.stats.setActive(false)
         models.ai.setActive(false)
-        panel?.resignKey()
+        models.reminders.saveTitles()
+        activePage = nil
         panel?.ignoresMouseEvents = true
+        returnKeyboard()
+    }
+
+    /// After typing in the hub, the keyboard goes back to the app in front. Only taking the panel off the screen for a
+    /// moment does that, so it waits until the shape is closed.
+    private func returnKeyboard() {
+        guard panel?.isKeyWindow == true else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self, let panel = self.panel, !self.state.isExpanded, panel.isKeyWindow else { return }
+            panel.orderOut(nil)
+            panel.orderFrontRegardless()
+        }
     }
 
     private func pageChanged() {
-        guard state.isExpanded else { return }
+        guard state.isExpanded, state.page != activePage else { return }
         let page = state.page
+        activePage = page
         models.music.setActive(page == .home)
         models.stats.setActive(page == .tools)
         models.ai.setActive(page == .ai || page == .home)
         switch page {
         case .home:
             models.focus.calendar.reload()
-            models.battery.refresh()
         case .ai:
             break
         case .tools:
@@ -292,37 +286,17 @@ final class NotchHubController {
     }
 
     private func refreshGeometry() {
-        let screen = NotchGeometry.preferredScreen()
+        guard let screen = NotchGeometry.preferredScreen() else { return }
         if screen != state.geometry.screen || state.geometry.hasNotch != NotchGeometry(screen: screen).hasNotch {
             state.geometry = NotchGeometry(screen: screen)
         }
     }
 
     private func screensChanged() {
-        state.geometry = NotchGeometry(screen: NotchGeometry.preferredScreen())
+        // Without a display there is nothing to place. The next one brings another notification.
+        guard let screen = NotchGeometry.preferredScreen() else { return }
+        state.geometry = NotchGeometry(screen: screen)
         panel?.setFrame(state.geometry.expandedFrame, display: true)
-    }
-
-    /// Debug only: renders the hub's view hierarchy to a PNG.
-    private func writeSnapshot() {
-        guard let view = panel?.contentView,
-              let rep = view.bitmapImageRepForCachingDisplay(in: view.bounds) else { return }
-        view.cacheDisplay(in: view.bounds, to: rep)
-        // Outline the camera cutout, which a picture of the view cannot show.
-        if state.geometry.hasNotch, SimulatedDisplay.current != nil, let context = NSGraphicsContext(bitmapImageRep: rep) {
-            let size = state.geometry.notchSize
-            NSGraphicsContext.saveGraphicsState()
-            NSGraphicsContext.current = context
-            NSColor.systemRed.setStroke()
-            NSBezierPath(rect: NSRect(
-                x: view.bounds.midX - size.width / 2, y: view.bounds.height - state.geometry.topInset - size.height,
-                width: size.width, height: size.height
-            )).stroke()
-            NSGraphicsContext.restoreGraphicsState()
-        }
-        if let data = rep.representation(using: .png, properties: [:]) {
-            try? data.write(to: URL(fileURLWithPath: "/tmp/notchamic-hub.png"))
-        }
     }
 
     private func openSettings() {
@@ -336,8 +310,8 @@ final class NotchHubController {
         removeMonitors()
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown, .otherMouseDown]) { [weak self] _ in
             DispatchQueue.main.async {
-                guard let self, self.state.isExpanded, let panel = self.panel, !DebugLog.enabled else { return }
-                if !panel.frame.contains(NSEvent.mouseLocation), !self.isOverToggle() {
+                guard let self, self.state.isExpanded, !DebugLog.enabled else { return }
+                if !self.hubFrame.contains(NSEvent.mouseLocation), !self.isOverToggle() {
                     self.collapse()
                 }
             }
@@ -392,30 +366,7 @@ final class NotchPanel: NSPanel {
     override var canBecomeMain: Bool { false }
 }
 
-/// Receives tracking-area events. It is a separate object so the hosting view's own
-/// (SwiftUI) tracking areas, which are owned by the hosting view, are left alone.
-final class HoverTracker: NSObject {
-    var onEnter: (() -> Void)?
-    var onExit: (() -> Void)?
-
-    @objc func mouseEntered(with event: NSEvent) { onEnter?() }
-    @objc func mouseExited(with event: NSEvent) { onExit?() }
-}
-
-/// Hosting view that reports the pointer entering and leaving the panel.
-final class HoverHostingView<Content: View>: NSHostingView<Content> {
-    let tracker = HoverTracker()
-
+/// The first click already counts, although the app is not active.
+final class HubHostingView<Content: View>: NSHostingView<Content> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-
-    override func updateTrackingAreas() {
-        super.updateTrackingAreas()
-        trackingAreas.filter { $0.owner === tracker }.forEach(removeTrackingArea)
-        addTrackingArea(NSTrackingArea(
-            rect: bounds,
-            options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect],
-            owner: tracker,
-            userInfo: nil
-        ))
-    }
 }

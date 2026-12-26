@@ -7,7 +7,6 @@ struct ClaudeRecord {
     let date: Date
     /// input + output tokens, which is what the community plan estimates are based on.
     let tokens: Int
-    let cacheTokens: Int
     let model: String
 }
 
@@ -35,19 +34,10 @@ final class ClaudeLogScanner: @unchecked Sendable {
         let cutoff = Date().addingTimeInterval(-Double(days) * 86_400)
 
         for root in roots {
-            guard let enumerator = FileManager.default.enumerator(
-                at: root,
-                includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey],
-                options: [.skipsHiddenFiles]
-            ) else { continue }
-            for case let url as URL in enumerator where url.pathExtension == "jsonl" {
-                guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
-                      let modified = values.contentModificationDate, modified >= cutoff,
-                      let size = values.fileSize else { continue }
-                parse(url, size: UInt64(size))
-            }
+            for file in LogFiles.changed(in: root, since: cutoff) { parse(file.url, size: file.size) }
         }
-        return records.values.filter { $0.date >= cutoff }
+        records = records.filter { $0.value.date >= cutoff }
+        return Array(records.values)
     }
 
     private func parse(_ url: URL, size: UInt64) {
@@ -68,14 +58,12 @@ final class ClaudeLogScanner: @unchecked Sendable {
             let model = message["model"] as? String ?? "unknown"
             guard model != "<synthetic>" else { return }
 
-            let input = usage["input_tokens"] as? Int ?? 0
-            let output = usage["output_tokens"] as? Int ?? 0
-            let cache = (usage["cache_creation_input_tokens"] as? Int ?? 0) + (usage["cache_read_input_tokens"] as? Int ?? 0)
+            let tokens = Int(logged: usage["input_tokens"]) + Int(logged: usage["output_tokens"])
             let id = (message["id"] as? String).map { $0 + (object["requestId"] as? String ?? "") } ?? (object["uuid"] as? String ?? UUID().uuidString)
 
             // A message is logged once per content block; keep the most complete copy.
-            if let existing = records[id], existing.tokens >= input + output { return }
-            records[id] = ClaudeRecord(id: id, date: date, tokens: input + output, cacheTokens: cache, model: model)
+            if let existing = records[id], existing.tokens >= tokens { return }
+            records[id] = ClaudeRecord(id: id, date: date, tokens: tokens, model: model)
         }
     }
 }
@@ -110,12 +98,10 @@ struct ClaudeSummary {
     var blockMessages = 0
     var blockEnd: Date?
     var limit = 0
-    var limitIsEstimate = true
     var today = 0
     var week = 0
     var daily: [(day: Date, tokens: Int)] = []
     var models: [(name: String, tokens: Int)] = []
-    var lastActivity: Date?
 }
 
 enum ClaudeAggregator {
@@ -124,7 +110,6 @@ enum ClaudeAggregator {
     static func summarize(_ records: [ClaudeRecord], plan: ClaudePlan, now: Date = Date()) -> ClaudeSummary {
         let sorted = records.sorted { $0.date < $1.date }
         var summary = ClaudeSummary()
-        summary.lastActivity = sorted.last?.date
 
         // Five-hour blocks: a block starts at the hour of its first message.
         var blocks: [(start: Date, end: Date, tokens: Int, messages: Int)] = []
@@ -151,22 +136,14 @@ enum ClaudeAggregator {
         } else {
             summary.limit = max(peak, summary.blockTokens, 1)
         }
-        summary.limitIsEstimate = true
 
-        let todayStart = calendar.startOfDay(for: now)
-        summary.today = sorted.filter { $0.date >= todayStart }.reduce(0) { $0 + $1.tokens }
-        var daily: [(Date, Int)] = []
-        for offset in stride(from: 6, through: 0, by: -1) {
-            guard let day = calendar.date(byAdding: .day, value: -offset, to: todayStart),
-                  let next = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
-            let total = sorted.filter { $0.date >= day && $0.date < next }.reduce(0) { $0 + $1.tokens }
-            daily.append((day, total))
-        }
-        summary.daily = daily.map { (day: $0.0, tokens: $0.1) }
-        summary.week = daily.reduce(0) { $0 + $1.1 }
+        let week = UsageWeek.totals(of: sorted.map { ($0.date, $0.tokens) }, now: now)
+        summary.daily = week
+        summary.today = week.last?.tokens ?? 0
+        summary.week = week.reduce(0) { $0 + $1.tokens }
 
         var perModel: [String: Int] = [:]
-        for record in sorted where record.date >= (daily.first?.0 ?? todayStart) { perModel[record.model, default: 0] += record.tokens }
+        for record in sorted where record.date >= (week.first?.day ?? now) { perModel[record.model, default: 0] += record.tokens }
         summary.models = perModel.map { (name: $0.key, tokens: $0.value) }.sorted { $0.tokens > $1.tokens }
         return summary
     }
@@ -185,12 +162,12 @@ struct CodexSummary {
     var week = 0
     var daily: [(day: Date, tokens: Int)] = []
     var limits: [CodexLimit] = []
-    var lastActivity: Date?
 }
 
 final class CodexLogScanner: @unchecked Sendable {
     private var offsets: [String: UInt64] = [:]
-    private var events: [(date: Date, tokens: Int)] = []
+    /// By file, so that one that was started over is not counted twice.
+    private var events: [String: [(date: Date, tokens: Int)]] = [:]
     private var limits: (date: Date, value: [CodexLimit])?
     private let lock = NSLock()
     private let formatter: ISO8601DateFormatter = {
@@ -206,30 +183,13 @@ final class CodexLogScanner: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let cutoff = now.addingTimeInterval(-Double(days) * 86_400)
-        if let enumerator = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: [.contentModificationDateKey, .fileSizeKey], options: [.skipsHiddenFiles]
-        ) {
-            for case let url as URL in enumerator where url.pathExtension == "jsonl" {
-                guard let values = try? url.resourceValues(forKeys: [.contentModificationDateKey, .fileSizeKey]),
-                      let modified = values.contentModificationDate, modified >= cutoff,
-                      let size = values.fileSize else { continue }
-                parse(url, size: UInt64(size))
-            }
-        }
+        for file in LogFiles.changed(in: root, since: cutoff) { parse(file.url, size: file.size) }
+        events = events.mapValues { $0.filter { $0.date >= cutoff } }
 
         var summary = CodexSummary()
-        let calendar = Calendar.current
-        let todayStart = calendar.startOfDay(for: now)
-        summary.lastActivity = events.map(\.date).max()
-        summary.today = events.filter { $0.date >= todayStart }.reduce(0) { $0 + $1.tokens }
-        var daily: [(Date, Int)] = []
-        for offset in stride(from: 6, through: 0, by: -1) {
-            guard let day = calendar.date(byAdding: .day, value: -offset, to: todayStart),
-                  let next = calendar.date(byAdding: .day, value: 1, to: day) else { continue }
-            daily.append((day, events.filter { $0.date >= day && $0.date < next }.reduce(0) { $0 + $1.tokens }))
-        }
-        summary.daily = daily.map { (day: $0.0, tokens: $0.1) }
-        summary.week = daily.reduce(0) { $0 + $1.1 }
+        summary.daily = UsageWeek.totals(of: events.values.flatMap { $0 }, now: now)
+        summary.today = summary.daily.last?.tokens ?? 0
+        summary.week = summary.daily.reduce(0) { $0 + $1.tokens }
         // Limits only count while their window can still be running.
         summary.limits = (limits?.value ?? []).filter { ($0.resetsAt ?? now) > now }
         return summary
@@ -237,7 +197,10 @@ final class CodexLogScanner: @unchecked Sendable {
 
     private func parse(_ url: URL, size: UInt64) {
         var offset = offsets[url.path] ?? 0
-        if size < offset { offset = 0 }
+        if size < offset {
+            offset = 0
+            events[url.path] = nil
+        }
         guard size > offset else { return }
 
         let marker = Data("token_count".utf8)
@@ -250,9 +213,8 @@ final class CodexLogScanner: @unchecked Sendable {
                   let date = formatter.date(from: stamp) else { return }
 
             if let info = payload["info"] as? [String: Any],
-               let last = info["last_token_usage"] as? [String: Any],
-               let total = last["total_tokens"] as? Int {
-                events.append((date, total))
+               let last = info["last_token_usage"] as? [String: Any] {
+                events[url.path, default: []].append((date, Int(logged: last["total_tokens"])))
             }
             if let rate = payload["rate_limits"] as? [String: Any], (limits?.date ?? .distantPast) <= date {
                 let parsed = ["primary", "secondary"].compactMap { key -> CodexLimit? in
@@ -265,8 +227,9 @@ final class CodexLogScanner: @unchecked Sendable {
                     } else if let epoch = window["resets_at"] as? Double {
                         resets = Date(timeIntervalSince1970: epoch)
                     }
+                    if let time = resets?.timeIntervalSince(date), !(0...40 * 86_400).contains(time) { resets = nil }
                     let label = minutes >= 10_000 ? "Weekly" : (minutes >= 1_000 ? "Daily" : (minutes > 0 ? "\(minutes / 60)h window" : key.capitalized))
-                    return CodexLimit(label: label, usedPercent: used, resetsAt: resets)
+                    return CodexLimit(label: label, usedPercent: used.asPercent, resetsAt: resets)
                 }
                 if !parsed.isEmpty { limits = (date, parsed) }
             }
@@ -281,7 +244,7 @@ final class AIUsageStore: ObservableObject {
     @Published var plan: ClaudePlan {
         didSet {
             UserDefaults.standard.set(plan.rawValue, forKey: "claudePlan")
-            recompute()
+            if claude != nil { recompute() }
         }
     }
     @Published private(set) var claude: ClaudeSummary?
@@ -292,7 +255,6 @@ final class AIUsageStore: ObservableObject {
     @Published private(set) var hasClaudeLogs = true
     @Published private(set) var hasCodexLogs = true
     /// The Gemini app keeps no usage figures on disk, so only its state can be shown.
-    @Published private(set) var isGeminiInstalled = false
     @Published private(set) var isGeminiRunning = false
 
     nonisolated static let geminiBundleID = "com.google.GeminiMacOS"
@@ -324,7 +286,6 @@ final class AIUsageStore: ObservableObject {
     }
 
     func refresh() {
-        isGeminiInstalled = NSWorkspace.shared.urlForApplication(withBundleIdentifier: Self.geminiBundleID) != nil
         isGeminiRunning = !NSRunningApplication.runningApplications(withBundleIdentifier: Self.geminiBundleID).isEmpty
         planUsage = PlanUsage.read()
         guard !isLoading else { return }
@@ -344,6 +305,7 @@ final class AIUsageStore: ObservableObject {
     }
 
     private func recompute() {
-        claude = records.isEmpty ? nil : ClaudeAggregator.summarize(records, plan: plan)
+        // Also without records: an empty summary means "nothing", none at all means "still reading".
+        claude = ClaudeAggregator.summarize(records, plan: plan)
     }
 }

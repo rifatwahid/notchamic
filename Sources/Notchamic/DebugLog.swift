@@ -1,22 +1,29 @@
 import Foundation
 
-/// Opt-in tracing for hover problems:
-///   defaults write com.notchamic.app debugLog -bool true
-/// Writes to /tmp/notchamic-debug.log. Also exposes expand/collapse over
-/// distributed notifications so the hub can be driven without a pointer.
+/// Tracing for development. It only exists in builds made with `DEBUG_HOOKS=1 scripts/build.sh`, and there it has to be
+/// switched on with `-debugLog YES`. Such a build can also be driven by distributed notifications, see
+/// `NotchHubController`. Released builds have none of this: it would let other programs see and steer the app.
 enum DebugLog {
+    #if DEBUG_HOOKS
     static let enabled = UserDefaults.standard.bool(forKey: "debugLog")
-    private static let path = "/tmp/notchamic-debug.log"
+    /// Only this user can read it: it holds song titles and session names.
+    static let folder = FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Logs/Notchamic")
 
     static func write(_ message: @autoclosure () -> String) {
         guard enabled else { return }
-        let line = "\(Date().formatted(date: .omitted, time: .standard)) \(message())\n"
-        if let handle = FileHandle(forWritingAtPath: path) {
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
+        let file = folder.appendingPathComponent("debug.log")
+        let line = Data("\(Date().formatted(date: .omitted, time: .standard)) \(message())\n".utf8)
+        if let handle = try? FileHandle(forWritingTo: file) {
             handle.seekToEndOfFile()
-            handle.write(Data(line.utf8))
+            handle.write(line)
             try? handle.close()
         } else {
-            try? line.write(toFile: path, atomically: true, encoding: .utf8)
+            FileManager.default.createFile(atPath: file.path, contents: line, attributes: [.posixPermissions: 0o600])
         }
     }
+    #else
+    static let enabled = false
+    static func write(_ message: @autoclosure () -> String) {}
+    #endif
 }

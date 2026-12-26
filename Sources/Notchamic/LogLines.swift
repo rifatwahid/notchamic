@@ -37,3 +37,38 @@ enum LogLines {
         return next
     }
 }
+
+/// Numbers from log files can be anything, and must neither overflow nor crash.
+extension Int {
+    init(logged value: Any?) { self = Swift.min(Swift.max(value as? Int ?? 0, 0), 1_000_000_000_000) }
+}
+
+extension Double {
+    /// A share from 0 to 100.
+    var asPercent: Double { isFinite ? Swift.min(Swift.max(self, 0), 100) : 0 }
+}
+
+/// Tokens per day for the last seven days, the last one being today.
+enum UsageWeek {
+    static func totals(of entries: [(date: Date, tokens: Int)], now: Date) -> [(day: Date, tokens: Int)] {
+        let calendar = Calendar.current, today = calendar.startOfDay(for: now)
+        let perDay = Dictionary(grouping: entries) { calendar.startOfDay(for: $0.date) }
+        return (0..<7).reversed().compactMap { offset in
+            guard let day = calendar.date(byAdding: .day, value: -offset, to: today) else { return nil }
+            return (day, (perDay[day] ?? []).reduce(0) { $0 + $1.tokens })
+        }
+    }
+}
+
+enum LogFiles {
+    /// The `.jsonl` files below `root` that were written to since `date`, with their size.
+    static func changed(in root: URL, since date: Date) -> [(url: URL, size: UInt64)] {
+        let keys: Set<URLResourceKey> = [.contentModificationDateKey, .fileSizeKey]
+        guard let files = FileManager.default.enumerator(at: root, includingPropertiesForKeys: Array(keys), options: [.skipsHiddenFiles]) else { return [] }
+        return files.compactMap { file in
+            guard let url = file as? URL, url.pathExtension == "jsonl", let values = try? url.resourceValues(forKeys: keys),
+                  let modified = values.contentModificationDate, modified >= date, let size = values.fileSize else { return nil }
+            return (url, UInt64(size))
+        }
+    }
+}

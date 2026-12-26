@@ -44,7 +44,7 @@ struct PlanUsage: Equatable {
               let last = file.samples.max(by: { $0.t < $1.t }) else { return nil }
         let date = Date(timeIntervalSince1970: last.t / 1_000)
         // A week later even the weekly figure has started over.
-        guard now.timeIntervalSince(date) < 7 * 86_400 else { return nil }
-        return PlanUsage(date: date, fiveHour: last.u["fh"].map { Int($0.rounded()) }, weekly: last.u["sd"].map { Int($0.rounded()) })
+        guard (-3_600..<7 * 86_400).contains(now.timeIntervalSince(date)) else { return nil }
+        return PlanUsage(date: date, fiveHour: last.u["fh"].map { Int($0.asPercent.rounded()) }, weekly: last.u["sd"].map { Int($0.asPercent.rounded()) })
     }
 }

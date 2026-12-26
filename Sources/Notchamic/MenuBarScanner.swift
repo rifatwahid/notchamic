@@ -212,8 +212,8 @@ enum MenuBarScanner {
     /// pushed off the left edge, covered by the notch, or parked by macOS below the bar
     /// (it moves overflowing icons to the bottom-left corner of the screen).
     @MainActor
-    static func hiddenItems(in items: [MenuBarItem], on screen: NSScreen, minimumVisibleX: CGFloat? = nil) -> [MenuBarItem] {
-        let edge = max(visibleLeftEdge(of: screen), minimumVisibleX ?? -.infinity)
+    static func hiddenItems(in items: [MenuBarItem], on screen: NSScreen) -> [MenuBarItem] {
+        let edge = visibleLeftEdge(of: screen)
         let top = topY(of: screen)
         let hasIsland = NotchGeometry(screen: screen).hasIsland
         let screenRect = CGRect(x: screen.frame.minX, y: top, width: screen.frame.width, height: screen.frame.height)

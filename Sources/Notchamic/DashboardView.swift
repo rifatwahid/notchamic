@@ -197,27 +197,7 @@ private struct AgendaCard: View {
     @ObservedObject var store: CalendarStore
 
     var body: some View {
-        Group {
-            switch store.status {
-            case .unknown:
-                ProgressView().controlSize(.small).frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .denied:
-                VStack(spacing: 5) {
-                    Image(systemName: "calendar").font(.system(size: 22)).foregroundStyle(.secondary)
-                    Text("Calendar access is off").font(.system(size: 12, weight: .semibold))
-                    Button("Open Settings") {
-                        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Calendars") {
-                            NSWorkspace.shared.open(url)
-                        }
-                    }
-                    .controlSize(.small)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            case .ready:
-                content
-            }
-        }
-        .card()
+        content.card()
     }
 
     @ViewBuilder
@@ -240,6 +220,7 @@ private struct AgendaCard: View {
                     }
                     .controlSize(.small)
                     .buttonStyle(.borderedProminent)
+                    .help("Opens \(join.host ?? "the meeting")")
                 }
                 Spacer(minLength: 0)
                 ForEach(Array(store.following.prefix(2))) { event in
@@ -253,13 +234,6 @@ private struct AgendaCard: View {
                     .font(.system(size: 10))
                 }
             }
-        } else {
-            VStack(spacing: 4) {
-                Image(systemName: "checkmark.circle").font(.system(size: 22)).foregroundStyle(.secondary)
-                Text("No more meetings").font(.system(size: 12, weight: .semibold))
-                Text("Nothing on your calendar for now.").font(.system(size: 10)).foregroundStyle(.secondary)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
     }
 

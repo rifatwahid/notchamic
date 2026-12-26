@@ -12,11 +12,10 @@ final class TrayModel: ObservableObject {
     @Published var items: [TrayItem] = []
     @Published var isLoading = false
     @Published var accessibilityGranted = Permissions.accessibilityGranted
-    @Published var screenRecordingGranted = Permissions.screenRecordingGranted
 }
 
-/// Finds the hidden menu bar icons and forwards clicks to them. The notch hub shows
-/// the result in its Icons tab.
+/// Finds the hidden menu bar icons and forwards clicks to them. The dropdown under
+/// the menu bar icon shows them.
 @MainActor
 final class HiddenItemsController {
     private unowned let manager: MenuBarManager
@@ -30,7 +29,6 @@ final class HiddenItemsController {
     func refresh(on screen: NSScreen) {
         refreshTask?.cancel()
         model.accessibilityGranted = Permissions.accessibilityGranted
-        model.screenRecordingGranted = Permissions.screenRecordingGranted
         guard model.accessibilityGranted else { return }
         model.isLoading = model.items.isEmpty
 
@@ -53,7 +51,7 @@ final class HiddenItemsController {
             let images = await ItemImageCapture.capture(hidden, scale: scale)
             guard !Task.isCancelled else { return }
             for index in self.model.items.indices {
-                if let image = images[self.model.items[index].item.id] {
+                if let image = images[self.model.items[index].item.matchKey] {
                     self.model.items[index].image = image
                 }
             }

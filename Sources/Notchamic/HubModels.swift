@@ -17,4 +17,10 @@ final class HubModels {
     let downloads = DownloadsStore()
     let ai = AIUsageStore()
     let alerts = AlertCenter()
+
+    init() {
+        actions.announce = { [weak alerts] symbol, title, detail in
+            alerts?.post(IslandAlert(symbol: symbol, tint: .brand, title: title, detail: detail))
+        }
+    }
 }

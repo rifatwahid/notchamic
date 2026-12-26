@@ -60,14 +60,16 @@ final class CalendarStore: ObservableObject {
     }
 
     /// First video-call link found in an event's URL, location or notes.
-    private static func meetingLink(in fields: [String?]) -> URL? {
+    static func meetingLink(in fields: [String?]) -> URL? {
         let hosts = ["zoom.us", "meet.google.com", "teams.microsoft.com", "teams.live.com", "webex.com", "whereby.com", "around.co", "gotomeeting.com", "bluejeans.com"]
         guard let detector = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.link.rawValue) else { return nil }
         for field in fields {
             guard let field else { continue }
             let range = NSRange(field.startIndex..., in: field)
             for match in detector.matches(in: field, options: [], range: range) {
-                if let url = match.url, let host = url.host, hosts.contains(where: { host.hasSuffix($0) }) {
+                // Whole names only: "evilzoom.us" must not pass for "zoom.us".
+                if let url = match.url, url.scheme?.lowercased() == "https", let host = url.host?.lowercased(),
+                   hosts.contains(where: { host == $0 || host.hasSuffix(".\($0)") }) {
                     return url
                 }
             }
@@ -85,7 +87,8 @@ final class CalendarStore: ObservableObject {
             .sorted { $0.startDate < $1.startDate }
             .map {
                 Event(
-                    id: $0.eventIdentifier ?? UUID().uuidString,
+                    // A repeating event has the same identifier every day.
+                    id: "\($0.eventIdentifier ?? UUID().uuidString)|\($0.startDate.timeIntervalSince1970)",
                     title: $0.title ?? "Untitled",
                     start: $0.startDate,
                     end: $0.endDate,
@@ -144,8 +147,14 @@ final class PomodoroModel: ObservableObject {
         let saved = defaults.integer(forKey: "focusMinutes")
         focusMinutes = saved > 0 ? saved : 25
         remaining = TimeInterval((saved > 0 ? saved : 25) * 60)
-        let today = Self.dayKey()
-        completedToday = defaults.string(forKey: "pomodoroDay") == today ? defaults.integer(forKey: "pomodoroCount") : 0
+        completedToday = Self.savedCount(defaults)
+    }
+
+    /// The count starts over at midnight, also while the app keeps running.
+    func refreshDay() { completedToday = Self.savedCount(defaults) }
+
+    private static func savedCount(_ defaults: UserDefaults) -> Int {
+        defaults.string(forKey: "pomodoroDay") == dayKey() ? defaults.integer(forKey: "pomodoroCount") : 0
     }
 
     /// Nobody is using the timer: a fresh focus round that has not been started.
@@ -215,7 +224,7 @@ final class PomodoroModel: ObservableObject {
     }
 
     private func recordCompletion() {
-        completedToday += 1
+        completedToday = Self.savedCount(defaults) + 1
         defaults.set(Self.dayKey(), forKey: "pomodoroDay")
         defaults.set(completedToday, forKey: "pomodoroCount")
     }

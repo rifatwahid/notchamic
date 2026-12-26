@@ -5,6 +5,7 @@ import SwiftUI
 final class SettingsWindowController {
     static let shared = SettingsWindowController()
     private var window: NSWindow?
+    private var closing: NSObjectProtocol?
 
     func show() {
         if window == nil {
@@ -19,6 +20,14 @@ final class SettingsWindowController {
             window.isReleasedWhenClosed = false
             window.center()
             self.window = window
+            // Let go of it, so that nothing keeps checking permissions for a window that is gone.
+            closing = NotificationCenter.default.addObserver(forName: NSWindow.willCloseNotification, object: window, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated {
+                    if let closing = self?.closing { NotificationCenter.default.removeObserver(closing) }
+                    self?.closing = nil
+                    self?.window = nil
+                }
+            }
         }
         NSApp.activate(ignoringOtherApps: true)
         window?.makeKeyAndOrderFront(nil)
@@ -36,8 +45,10 @@ final class PermissionState: ObservableObject {
     init() {
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
-                self?.accessibility = Permissions.accessibilityGranted
-                self?.screenRecording = Permissions.screenRecordingGranted
+                guard let self else { return }
+                let accessibility = Permissions.accessibilityGranted, screenRecording = Permissions.screenRecordingGranted
+                if accessibility != self.accessibility { self.accessibility = accessibility }
+                if screenRecording != self.screenRecording { self.screenRecording = screenRecording }
             }
         }
     }
@@ -69,7 +80,7 @@ struct SettingsView: View {
                     }
                     PermissionRow(
                         title: "Screen Recording",
-                        detail: "Optional. For screenshots and copying text from the screen.",
+                        detail: "Optional. For and copying text from the screen.",
                         granted: permissions.screenRecording,
                         grant: {
                             Permissions.requestScreenRecording()
@@ -149,6 +160,8 @@ struct SettingsView: View {
                         get: { settings.launchAtLogin },
                         set: { settings.setLaunchAtLogin($0) }
                     ))
+                    Toggle("Keep a clipboard history", isOn: $settings.clipboardHistory)
+                        .help("Only in memory. Pinned entries are saved on this Mac, unencrypted.")
                     Toggle("Show Notchamic in the menu bar", isOn: Binding(
                         get: { settings.showsMenuBarIcon },
                         set: { settings.menuBarIcon = $0 }

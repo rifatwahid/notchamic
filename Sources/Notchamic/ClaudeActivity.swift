@@ -44,9 +44,22 @@ final class ClaudeActivity {
         states = [:]
         guard Settings.shared.claudeAlerts else { return }
         scan(announce: false)
-        timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.scan(announce: true) }
+        setPaused(false)
+    }
+
+    func setPaused(_ paused: Bool) {
+        timer?.invalidate()
+        timer = nil
+        guard !paused, Settings.shared.claudeAlerts else { return }
+        // Without Claude Code there is nothing to see, but it may be installed later.
+        let isUsed = FileManager.default.fileExists(atPath: folder.path)
+        timer = Timer.scheduledTimer(withTimeInterval: isUsed ? 1 : 60, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.scan(announce: true)
+                if !isUsed { self?.setPaused(false) }
+            }
         }
+        timer?.tolerance = 0.3
     }
 
     private func scan(announce: Bool) {

@@ -71,9 +71,9 @@ struct NotchGeometry {
         notchSize = cutout?.size ?? CGSize(width: 96, height: 5)
     }
 
-    /// The notch display if there is one, otherwise the main display.
-    static func preferredScreen() -> NSScreen {
-        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens[0]
+    /// The notch display if there is one, otherwise the main display. None while no display is connected.
+    static func preferredScreen() -> NSScreen? {
+        NSScreen.screens.first { $0.safeAreaInsets.top > 0 } ?? NSScreen.main ?? NSScreen.screens.first
     }
 
     /// Tab bar height; on a notched display this is the notch height.

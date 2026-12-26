@@ -7,9 +7,9 @@ import Combine
 ///                                     ▲                    ▲
 ///                               divider (separator)     toggle
 ///
-/// Collapsing stretches the divider to 10 000 pt, which pushes everything to its
-/// left off the edge of the screen. The notch hub then shows those items from pictures
-/// and forwards clicks to the real ones.
+/// Collapsing makes the divider so wide that everything to its left disappears: up to macOS 26 it is
+/// pushed off the edge of the screen, from macOS 27 on the menu bar leaves it out. The tray dropdown
+/// then lists those items and forwards clicks to the real ones.
 @MainActor
 final class MenuBarManager: NSObject {
     private static let collapsedLength: CGFloat = 10_000
@@ -62,13 +62,23 @@ final class MenuBarManager: NSObject {
     }
 
     func start() {
-        // Give AppKit a moment to lay the items out before checking their order.
         hub.start()
         watchForDraggedIcons()
         hidingChange = settings.$iconHiding.combineLatest(settings.$menuBarIcon)
             .removeDuplicates { $0 == $1 }.dropFirst()
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in MainActor.assumeIsolated { self?.applyHidingSetting() } }
+        // Another display has another amount of free space, so work the width out again.
+        NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isCollapsed else { return }
+                self.setCollapsed(false)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in self?.setCollapsed(true) }
+            }
+        }
+        // Give AppKit a moment to lay the items out before checking their order.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { [weak self] in
             guard let self else { return }
             if self.settings.collapseOnLaunch {
@@ -143,11 +153,8 @@ final class MenuBarManager: NSObject {
         cancelCollapseTimer()
         if collapsed {
             guard settings.iconHiding, !isCollapsed, canCollapse else { return }
-            if MenuBarScanner.hasMenuBarAgent {
-                collapseByOverflow()
-                return
-            }
-            stretchDivider(to: Self.collapsedLength)
+            collapse()
+            return
         } else {
             guard isCollapsed else { return }
             dividerItem.length = NSStatusItem.variableLength
@@ -165,9 +172,10 @@ final class MenuBarManager: NSObject {
         isCollapsed = true
     }
 
-    /// macOS 27 ignores a divider that is wider than the menu bar has room for at all. One that is just too
-    /// wide for the free space is left out instead, together with every icon to its left.
-    private func collapseByOverflow() {
+    /// Up to macOS 26 any width that is larger than the screen works. macOS 27 ignores a divider that is wider than
+    /// the menu bar has room for at all. One that is just too wide for the free space is left out instead, together
+    /// with every icon to its left.
+    private func collapse() {
         collapseTask = Task { [weak self] in
             let items = await Task.detached(priority: .userInitiated) { MenuBarScanner.scan() }.value
             guard let self, !Task.isCancelled, !self.isCollapsed else { return }
@@ -178,11 +186,13 @@ final class MenuBarManager: NSObject {
                 return
             }
 
-            self.stretchDivider(to: self.freeSpace + 120)
+            let overflows = MenuBarScanner.hasMenuBarAgent
+            self.stretchDivider(to: overflows ? self.freeSpace + 120 : Self.collapsedLength)
             self.isTemporarilyRevealed = false
             self.removeMouseMonitor()
             self.rebuildMenu()
 
+            guard overflows else { return }
             // Without a camera cutout the free space is a guess, so widen until macOS leaves the divider out.
             for _ in 0..<12 {
                 try? await Task.sleep(nanoseconds: 400_000_000)
@@ -190,7 +200,8 @@ final class MenuBarManager: NSObject {
                 guard !Task.isCancelled, self.isCollapsed, !isOverflowing else { return }
                 self.dividerItem.length += 120
             }
-            DebugLog.write("collapse: macOS did not leave the divider out at \(self.dividerItem.length)")
+            // It did not work, so do not leave a gap in the menu bar.
+            self.setCollapsed(false)
         }
     }
 
@@ -214,7 +225,10 @@ final class MenuBarManager: NSObject {
         dragMonitor = NSEvent.addGlobalMonitorForEvents(matching: .leftMouseUp) { [weak self] event in
             guard event.modifierFlags.contains(.command) else { return }
             MainActor.assumeIsolated {
-                guard let self, !self.isCollapsed, self.settings.autoCollapseSeconds > 0 else { return }
+                let mouse = NSEvent.mouseLocation
+                // ⌘-clicks elsewhere, on links for example, are none of our business.
+                let isInMenuBar = NSScreen.screens.contains { $0.frame.contains(mouse) && mouse.y > $0.visibleFrame.maxY - 4 }
+                guard let self, isInMenuBar, self.settings.iconHiding, !self.isCollapsed, self.settings.autoCollapseSeconds > 0 else { return }
                 self.cancelCollapseTimer()
                 self.collapseTimer = Timer.scheduledTimer(withTimeInterval: self.settings.autoCollapseSeconds, repeats: false) { [weak self] _ in
                     MainActor.assumeIsolated { self?.setCollapsed(true) }

@@ -56,7 +56,7 @@ final class DeviceBatteries: ObservableObject {
                     let symbol = kind.contains("headphone") || name.lowercased().contains("airpods") ? "airpodspro"
                         : kind.contains("keyboard") ? "keyboard"
                         : kind.contains("mouse") || kind.contains("trackpad") ? "computermouse" : "dot.radiowaves.left.and.right"
-                    result.append(Device(id: name, name: name, levels: levels, symbol: symbol))
+                    result.append(Device(id: info["device_address"] as? String ?? name, name: name, levels: levels, symbol: symbol))
                 }
             }
         }
@@ -96,7 +96,7 @@ final class DownloadsStore: ObservableObject {
 
 /// Grabs a screen region and copies the text in it to the clipboard.
 enum ScreenOCR {
-    static func run(onFinish: @escaping @MainActor (String) -> Void) {
+    static func run(onFinish: @escaping @MainActor (_ title: String, _ detail: String) -> Void) {
         let file = FileManager.default.temporaryDirectory.appendingPathComponent("notchamic-ocr-\(UUID().uuidString).png")
         let process = Process()
         process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
@@ -105,8 +105,7 @@ enum ScreenOCR {
             defer { try? FileManager.default.removeItem(at: file) }
             guard let image = NSImage(contentsOf: file),
                   let cgImage = image.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
-                Task { @MainActor in onFinish("No selection") }
-                return
+                return // Escape was pressed.
             }
             let request = VNRecognizeTextRequest()
             request.recognitionLevel = .accurate
@@ -116,10 +115,10 @@ enum ScreenOCR {
                 .compactMap { $0.topCandidates(1).first?.string }
                 .joined(separator: "\n")
             Task { @MainActor in
-                guard !text.isEmpty else { return onFinish("No text found") }
+                guard !text.isEmpty else { return onFinish("No text found", "Try a larger area") }
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
-                onFinish("Copied \(text.count) characters")
+                onFinish("Text copied", "\(text.count) characters")
             }
         }
         try? process.run()

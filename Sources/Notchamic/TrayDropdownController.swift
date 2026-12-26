@@ -49,7 +49,7 @@ final class TrayDropdownController {
     }
 
     private var screen: NSScreen {
-        manager.toggleButton?.window?.screen ?? NotchGeometry.preferredScreen()
+        manager.toggleButton?.window?.screen ?? NotchGeometry.preferredScreen() ?? NSScreen()
     }
 
     // MARK: Panel
@@ -70,9 +70,8 @@ final class TrayDropdownController {
 
     /// Hangs the panel just below the menu bar, right-aligned to the menu bar icon.
     private func reposition() {
-        guard let panel, let hosting = panel.contentView as? NSHostingView<TrayDropdownView> else { return }
+        guard let panel else { return }
         let size = TrayDropdownView.size(for: hidden.model)
-        _ = hosting
         let screen = self.screen
         let anchor = manager.toggleButton?.window?.frame
         let right = min(anchor?.maxX ?? screen.frame.maxX, screen.frame.maxX) + 6
@@ -93,12 +92,11 @@ final class TrayDropdownController {
                 if !panel.frame.contains(mouse), !overToggle { self.hide() }
             }
         }
-        keyMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-            if event.keyCode == 53 {
-                self?.hide()
-                return nil
-            }
-            return event
+        // The panel never takes the keyboard, so Escape goes to the app in front. Seeing it there needs Accessibility,
+        // which hiding icons needs anyway.
+        keyMonitor = NSEvent.addGlobalMonitorForEvents(matching: .keyDown) { [weak self] event in
+            guard event.keyCode == 53 else { return }
+            DispatchQueue.main.async { self?.hide() }
         }
     }
 

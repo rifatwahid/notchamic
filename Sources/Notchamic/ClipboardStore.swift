@@ -36,9 +36,18 @@ final class ClipboardStore: ObservableObject {
            let saved = try? JSONDecoder().decode([ClipEntry].self, from: data) {
             entries = saved
         }
+        setPolling(true)
+    }
+
+    /// macOS does not tell when something is copied, so this looks for it. Not while the display sleeps.
+    func setPolling(_ active: Bool) {
+        timer?.invalidate()
+        timer = nil
+        guard active else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 0.7, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.poll() }
         }
+        timer?.tolerance = 0.2
     }
 
     var filtered: [ClipEntry] {
@@ -57,8 +66,10 @@ final class ClipboardStore: ObservableObject {
         changeCount = pasteboard.changeCount
 
         let types = Set((pasteboard.types ?? []).map(\.rawValue))
-        guard types.isDisjoint(with: secretTypes),
-              let text = pasteboard.string(forType: .string) else { return }
+        guard Settings.shared.clipboardHistory, types.isDisjoint(with: secretTypes),
+              let text = pasteboard.string(forType: .string),
+              // Something else may have been copied since the types were read, maybe a password.
+              pasteboard.changeCount == changeCount else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
 
@@ -162,7 +173,7 @@ private struct ClipRow: View {
 
     var body: some View {
         HStack(spacing: 8) {
-            Text(entry.text.trimmingCharacters(in: .whitespacesAndNewlines))
+            Text(entry.text.prefix(300).trimmingCharacters(in: .whitespacesAndNewlines))
                 .font(.system(size: 12))
                 .lineLimit(2)
                 .frame(maxWidth: .infinity, alignment: .leading)

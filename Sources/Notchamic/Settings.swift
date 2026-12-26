@@ -53,6 +53,11 @@ final class Settings: ObservableObject {
         didSet { defaults.set(iconHiding, forKey: "iconHiding") }
     }
 
+    /// Keep what is copied for the clipboard page. Off, only pinned entries stay.
+    @Published var clipboardHistory: Bool {
+        didSet { defaults.set(clipboardHistory, forKey: "clipboardHistory") }
+    }
+
     /// Notchamic's own icon in the menu bar. Off by default: the notch opens everything.
     @Published var menuBarIcon: Bool {
         didSet { defaults.set(menuBarIcon, forKey: "menuBarIcon") }
@@ -86,6 +91,7 @@ final class Settings: ObservableObject {
             "claudeAlerts": true,
             "transparency": 0.7,
             "menuBarIcon": false,
+            "clipboardHistory": true,
             "iconHiding": !Self.macOSHidesIcons,
         ])
         autoCollapseSeconds = defaults.double(forKey: "autoCollapseSeconds")
@@ -97,6 +103,7 @@ final class Settings: ObservableObject {
         claudeAlerts = defaults.bool(forKey: "claudeAlerts")
         iconHiding = defaults.bool(forKey: "iconHiding")
         menuBarIcon = defaults.bool(forKey: "menuBarIcon")
+        clipboardHistory = defaults.bool(forKey: "clipboardHistory")
         transparency = min(max(defaults.double(forKey: "transparency"), 0), 1)
         hiddenCards = Set(defaults.stringArray(forKey: "hiddenCards") ?? [])
         launchAtLogin = SMAppService.mainApp.status == .enabled

@@ -23,16 +23,12 @@ final class DeviceAlerts: NSObject {
 
     // MARK: Power
 
-    private struct Power: Equatable {
-        var percent: Int
-        var pluggedIn: Bool
-    }
 
     private static let lowLevels = [20, 10, 5]
     private var power: Power?
 
     private func startPower() {
-        power = Self.readPower()
+        power = Power.read()
         let context = Unmanaged.passUnretained(self).toOpaque()
         guard let source = IOPSNotificationCreateRunLoopSource({ context in
             guard let context else { return }
@@ -43,7 +39,7 @@ final class DeviceAlerts: NSObject {
     }
 
     private func powerChanged() {
-        guard let now = Self.readPower() else { return }
+        guard let now = Power.read() else { return }
         let before = power
         power = now
         guard let before, settings.powerAlerts, let alert = Self.alert(from: before, to: now) else { return }
@@ -59,19 +55,6 @@ final class DeviceAlerts: NSObject {
         // Once per level, when the charge falls to it.
         guard !now.pluggedIn, lowLevels.contains(where: { before.percent > $0 && now.percent <= $0 }) else { return nil }
         return IslandAlert(symbol: "battery.25percent", tint: .red, title: "Battery low", detail: "\(now.percent)% left. Connect the charger soon.")
-    }
-
-    private static func readPower() -> Power? {
-        guard let info = IOPSCopyPowerSourcesInfo()?.takeRetainedValue(),
-              let sources = IOPSCopyPowerSourcesList(info)?.takeRetainedValue() as? [CFTypeRef] else { return nil }
-        for source in sources {
-            guard let values = IOPSGetPowerSourceDescription(info, source)?.takeUnretainedValue() as? [String: Any],
-                  values[kIOPSTypeKey] as? String == kIOPSInternalBatteryType,
-                  let capacity = values[kIOPSCurrentCapacityKey] as? Int,
-                  let full = values[kIOPSMaxCapacityKey] as? Int, full > 0 else { continue }
-            return Power(percent: capacity * 100 / full, pluggedIn: values[kIOPSPowerSourceStateKey] as? String == kIOPSACPowerValue)
-        }
-        return nil
     }
 
     // MARK: Bluetooth

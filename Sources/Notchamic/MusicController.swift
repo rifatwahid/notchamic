@@ -94,7 +94,7 @@ final class MusicController: ObservableObject {
     private var expectedPlaying: (value: Bool, until: Date)?
     private var artworkKey = ""
     private var isPolling = false
-    private let queue = DispatchQueue(label: "notchamic.music")
+    private let queue = AppleScript.queue
 
     func setActive(_ active: Bool) {
         timer?.invalidate()
@@ -147,7 +147,7 @@ final class MusicController: ObservableObject {
         let value = String(format: "%.1f", seconds)
         switch source {
         case .spotify, .music:
-            _ = run("tell application \"\(source.appName)\" to set player position to \(value)")
+            AppleScript.run("tell application \"\(source.appName)\" to set player position to \(value)")
         case .youtube(let browser):
             let result = runInYouTubeTab(browser: browser, javascript: "var v=document.querySelector('video');if(v){v.currentTime=\(value)}")
             if browser.usesSafariTerms, result == nil || result?.hasPrefix("ERR:") == true {
@@ -175,7 +175,7 @@ final class MusicController: ObservableObject {
             case .next: verb = "next track"
             case .previous: verb = "previous track"
             }
-            _ = run("tell application \"\(source.appName)\" to \(verb)")
+            AppleScript.run("tell application \"\(source.appName)\" to \(verb)")
         case .youtube(let browser):
             let js: String
             switch command {
@@ -209,28 +209,6 @@ final class MusicController: ObservableObject {
                 data1: (key << 16) | flags, data2: -1
             )
             event?.cgEvent?.post(tap: .cghidEventTap)
-        }
-    }
-
-    /// Debug only: what does each browser report? Logs window/tab counts and YouTube hosts.
-    func debugDumpTabs() {
-        queue.async {
-            for browser in Self.browsers where Source.youtube(browser).isRunning {
-                let script = """
-                tell application "\(browser.name)"
-                    set out to "windows=" & (count of windows)
-                    repeat with w in windows
-                        set out to out & " | " & (id of w) & ":" & (count of tabs of w)
-                        repeat with t in tabs of w
-                            if URL of t contains "youtube" then set out to out & " [" & (URL of t) & "]"
-                        end repeat
-                    end repeat
-                    return out
-                end tell
-                """
-                let outcome = Self.run(script)
-                DebugLog.write("tabs \(browser.name): \(outcome.text ?? "nil") denied=\(outcome.denied)")
-            }
         }
     }
 
@@ -288,8 +266,8 @@ final class MusicController: ObservableObject {
         }
         title = info[1]
         artist = info[2]
-        if Date() >= scrubHoldUntil { position = Self.number(info[4]) }
-        duration = Self.number(info[5])
+        if Date() >= scrubHoldUntil { position = Self.seconds(info[4]) }
+        duration = Self.seconds(info[5])
 
         let key = "\(source.label)|\(info[1])|\(info[2])|\(info[3])"
         if key != artworkKey {
@@ -311,7 +289,8 @@ final class MusicController: ObservableObject {
             reading.candidate = reading.candidate ?? source
             let result = readState(of: source)
             if result.denied { reading.denied = true }
-            guard let info = result.info else {
+            // An app without a track must not push aside one that is paused.
+            guard let info = result.info, !info[1].isEmpty else {
                 if fallbackHint == nil { fallbackHint = result.hint }
                 continue
             }
@@ -333,34 +312,33 @@ final class MusicController: ObservableObject {
         case .spotify:
             let script = """
             tell application "Spotify"
-                if player state is stopped then return "stopped\\n\\n\\n\\n0\\n0"
-                return (player state as string) & "\\n" & (name of current track) & "\\n" & (artist of current track) & "\\n" & (artwork url of current track) & "\\n" & (player position as string) & "\\n" & (((duration of current track) / 1000) as string)
+                if player state is stopped then return ""
+                set s to character id 31
+                return (player state as string) & s & (name of current track) & s & (artist of current track) & s & (artwork url of current track) & s & (player position as string) & s & (((duration of current track) / 1000) as string)
             end tell
             """
-            return parse(run(script))
+            return parse(AppleScript.run(script))
         case .music:
             let script = """
             tell application "Music"
-                if player state is stopped then return "stopped\\n\\n\\n\\n0\\n0"
-                return (player state as string) & "\\n" & (name of current track) & "\\n" & (artist of current track) & "\\n" & "" & "\\n" & (player position as string) & "\\n" & (duration of current track as string)
+                if player state is stopped then return ""
+                set s to character id 31
+                return (player state as string) & s & (name of current track) & s & (artist of current track) & s & "" & s & (player position as string) & s & (duration of current track as string)
             end tell
             """
-            var parsed = parse(run(script))
+            var parsed = parse(AppleScript.run(script))
             // Apple Music artwork comes as raw data, so fetch it here and keep it in the info.
-            if parsed.info != nil, parsed.info?[1].isEmpty == false {
-                parsed.info?[3] = "music-artwork"
-            }
+            if parsed.info != nil { parsed.info?[3] = "music-artwork" }
             return parsed
         case .youtube(let browser):
             return readYouTube(in: browser)
         }
     }
 
-    nonisolated private static func parse(_ outcome: ScriptOutcome) -> (info: [String]?, denied: Bool, hint: String?) {
-        guard let output = outcome.text else { return (nil, outcome.denied, nil) }
-        var parts = output.components(separatedBy: "\n")
-        while parts.count < 6 { parts.append("0") }
-        return (parts, false, nil)
+    nonisolated private static func parse(_ outcome: AppleScript.Outcome) -> (info: [String]?, denied: Bool, hint: String?) {
+        // The parts are separated by a character that does not occur in titles.
+        let parts = outcome.text?.components(separatedBy: "\u{1F}") ?? []
+        return (parts.count == 6 ? parts : nil, outcome.denied, nil)
     }
 
     nonisolated private static let readJavaScript = """
@@ -407,9 +385,10 @@ final class MusicController: ObservableObject {
 
         guard let data = text.data(using: .utf8),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let host = object["h"] as? String, host == "music.youtube.com" || host == "www.youtube.com",
               let title = object["t"] as? String, !title.isEmpty else { return (nil, false, nil) }
         let playing = (object["p"] as? Bool) ?? false
-        let isMusic = (object["h"] as? String)?.hasPrefix("music.") == true
+        let isMusic = host == "music.youtube.com"
         // A paused ordinary video only stays on the card if it is the one that was just playing.
         if playing { lastYouTubeTitle = title }
         if !isMusic && !playing && title != lastYouTubeTitle { return (nil, false, nil) }
@@ -452,17 +431,13 @@ final class MusicController: ObservableObject {
     private func loadArtwork(for source: Source, url: String, key: String) {
         switch source {
         case .spotify, .youtube:
-            guard let url = URL(string: url), !url.absoluteString.isEmpty else { return }
             Task { [weak self] in
-                guard let (data, _) = try? await URLSession.shared.data(from: url),
-                      let image = NSImage(data: data) else { return }
-                await MainActor.run {
-                    if self?.artworkKey == key { self?.artwork = image }
-                }
+                guard let image = await CoverArt.load(url), let self, self.artworkKey == key else { return }
+                self.artwork = image
             }
         case .music:
             queue.async {
-                let data = Self.run("tell application \"Music\" to return data of artwork 1 of current track").descriptor?.data
+                let data = AppleScript.run("tell application \"Music\" to return data of artwork 1 of current track").descriptor?.data
                 DispatchQueue.main.async { [weak self] in
                     MainActor.assumeIsolated {
                         guard let self, self.artworkKey == key, let data, let image = NSImage(data: data) else { return }
@@ -475,35 +450,16 @@ final class MusicController: ObservableObject {
 
     // MARK: AppleScript
 
-    struct ScriptOutcome {
-        var descriptor: NSAppleEventDescriptor?
-        var denied = false
-        var text: String? { descriptor?.stringValue }
-    }
-
-    /// AppleScript formats numbers with the user's decimal separator.
-    nonisolated private static func number(_ text: String) -> Double {
-        Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
-    }
-
-    @discardableResult
-    nonisolated private static func run(_ source: String) -> ScriptOutcome {
-        var error: NSDictionary?
-        let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
-        if let error {
-            DebugLog.write("music script error: \(error[NSAppleScript.errorNumber] ?? "?") \(error[NSAppleScript.errorMessage] ?? "")")
-            // -1743: the user denied (or has not yet allowed) Automation access.
-            return ScriptOutcome(descriptor: nil, denied: (error[NSAppleScript.errorNumber] as? Int) == -1743)
-        }
-        return ScriptOutcome(descriptor: result, denied: false)
+    /// AppleScript formats numbers with the user's decimal separator. Pages can report any number, so it is limited
+    /// to a sensible one.
+    nonisolated static func seconds(_ text: String) -> Double {
+        let value = Double(text.replacingOccurrences(of: ",", with: ".")) ?? 0
+        return value.isFinite ? min(max(value, 0), 360_000) : 0
     }
 
     /// Picks the YouTube tab that is playing (or else the first one) and runs `javascript` in it.
     /// Returns "NOTAB" when there is none, or "ERR:<title>\n<address>\n<error>" when scripting is not allowed.
-    nonisolated private static func runInYouTubeTabOutcome(browser: Browser, javascript: String, preferTitle: String = "") -> ScriptOutcome {
-        func escape(_ text: String) -> String {
-            text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"")
-        }
+    nonisolated private static func runInYouTubeTabOutcome(browser: Browser, javascript: String, preferTitle: String = "") -> AppleScript.Outcome {
         let playing = "(function(){var v=document.querySelector('video');return (v&&!v.paused)?'true':'false'})()"
         let script = """
         tell application "\(browser.name)"
@@ -515,10 +471,10 @@ final class MusicController: ObservableObject {
                     repeat with t in tabs of w
                         try
                             set u to URL of t
-                            if u contains "music.youtube.com" or u contains "youtube.com/watch" then
+                            if u starts with "https://music.youtube.com/" or u starts with "https://www.youtube.com/watch" then
                                 if firstTab is missing value then set firstTab to t
-                                if "\(escape(preferTitle))" is not "" and (\(browser.titleProperty) of t) contains "\(escape(preferTitle))" then set preferredTab to t
-                                set r to \(browser.execute(escape(playing), in: "t"))
+                                if "\(AppleScript.escape(preferTitle))" is not "" and (\(browser.titleProperty) of t) contains "\(AppleScript.escape(preferTitle))" then set preferredTab to t
+                                set r to \(browser.execute(AppleScript.escape(playing), in: "t"))
                                 if (r as string) is "true" then
                                     set chosen to t
                                     exit repeat
@@ -533,17 +489,18 @@ final class MusicController: ObservableObject {
             if chosen is missing value then set chosen to firstTab
             if chosen is missing value then return "NOTAB"
             try
-                return \(browser.execute(escape(javascript), in: "chosen"))
+                return \(browser.execute(AppleScript.escape(javascript), in: "chosen"))
             on error message number code
                 return "ERR:" & (\(browser.titleProperty) of chosen) & linefeed & (URL of chosen) & linefeed & code & " " & message
             end try
         end tell
         """
-        return run(script)
+        return AppleScript.run(script)
     }
 
     nonisolated private static func runInYouTubeTab(browser: Browser, javascript: String) -> String? {
-        let outcome = runInYouTubeTabOutcome(browser: browser, javascript: javascript)
+        // The same tab as the one on the card, also when several are open.
+        let outcome = runInYouTubeTabOutcome(browser: browser, javascript: javascript, preferTitle: lastYouTubeTitle)
         if outcome.denied { return nil }
         return outcome.text ?? ""
     }

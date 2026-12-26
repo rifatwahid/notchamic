@@ -1,7 +1,7 @@
 import AppKit
 import ApplicationServices
 
-/// Forwards a click on a hub icon to the real menu bar item.
+/// Forwards a click on a tray icon to the real menu bar item.
 @MainActor
 enum ItemClicker {
     enum Kind {

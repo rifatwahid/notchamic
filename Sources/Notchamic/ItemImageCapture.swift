@@ -28,7 +28,7 @@ enum ItemImageCapture {
             guard let cgImage = try? await SCScreenshotManager.captureImage(contentFilter: filter, configuration: configuration) else {
                 continue
             }
-            images[item.id] = normalized(cgImage, scale: scale)
+            images[item.matchKey] = normalized(cgImage, scale: scale)
         }
         return images
     }

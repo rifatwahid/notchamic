@@ -34,7 +34,9 @@ final class FileTrayStore: ObservableObject {
     }
 
     func add(_ url: URL) {
-        guard !files.contains(where: { $0.url == url }) else { return }
+        // Links are opened with a click, so nothing that starts other apps.
+        guard url.isFileURL || ["http", "https"].contains(url.scheme?.lowercased()),
+              !files.contains(where: { $0.url == url }) else { return }
         files.insert(TrayFile(url: url), at: 0)
         save()
     }

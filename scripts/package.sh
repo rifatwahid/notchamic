@@ -4,7 +4,13 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+unset DEBUG_HOOKS
 UNIVERSAL=1 scripts/build.sh
+# An ad-hoc signature is different every time, and everybody would have to grant all permissions again.
+if codesign -dv build/Notchamic.app 2>&1 | grep -q "Signature=adhoc"; then
+    echo "Not packaged: sign with a certificate (see the README)."
+    exit 1
+fi
 VERSION="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' Resources/Info.plist)"
 DMG="Notchamic-$VERSION.dmg"
 
