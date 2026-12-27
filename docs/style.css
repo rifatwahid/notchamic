@@ -116,22 +116,22 @@ dd { color: var(--soft); margin: .15rem 0 0; font-size: 1rem; line-height: 1.5; 
 .install h3 + p { max-width: 44rem; margin-top: .4rem; text-wrap: pretty; }
 .install ol { margin-top: 1.1rem; gap: 2rem 3rem; }
 .install .fine + .fine { margin-top: .6rem; }
-.shot { display: grid; place-items: center; height: 200px; margin-top: .9rem; border-radius: 20px; background: rgb(26 18 50 / .1); overflow: hidden; }
-.drag { display: flex; justify-content: center; align-items: center; gap: 1.5rem; }
-.folder { position: relative; width: 74px; height: 56px; border-radius: 4px 10px 10px 10px; background: linear-gradient(#7cc4ff, #4a9df2); }
-.folder::before { content: ""; position: absolute; left: 0; top: -8px; width: 32px; height: 14px; border-radius: 7px 7px 0 0; background: #6bb7fb; }
-.mac { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: min(236px, 100% - 2rem); padding: 15px; border-radius: 20px; background: #222225; color: #f0eff4; box-shadow: 0 10px 28px rgb(26 18 50 / .3); font-size: 13px; line-height: 1.35; }
-.mac.wide { width: min(370px, 100% - 1.6rem); }
-.mac small { font-size: 12px; color: #c4c2cc; }
-.line small { flex: 1 1 130px; }
-.key { padding: 5px 13px; border-radius: 99px; background: #46454d; font-size: 12.500px; font-weight: 600; text-align: center; white-space: nowrap; }
-.key.blue { background: #2f74e8; }
-.key.here { outline: 3px solid #ffc94d; outline-offset: 2px; }
-.mac .key.blue { margin-top: 3px; }
-.line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-radius: 12px; background: #303035; }
-.screen { align-content: start; justify-items: center; background: linear-gradient(135deg, #4f8dff, #7c4dff 50%, #d45cf0); }
-.notch { width: 150px; height: 30px; border-radius: 0 0 13px 13px; background: #08080a; }
-.screen svg { margin: -10px 0 0 34px; }
+.step-pic { display: grid; place-items: center; height: 200px; margin-top: .9rem; border-radius: 20px; background: rgb(26 18 50 / .1); overflow: hidden; }
+.step-drag { display: flex; justify-content: center; align-items: center; gap: 1.5rem; }
+.step-folder { position: relative; width: 74px; height: 56px; border-radius: 4px 10px 10px 10px; background: linear-gradient(#7cc4ff, #4a9df2); }
+.step-folder::before { content: ""; position: absolute; left: 0; top: -8px; width: 32px; height: 14px; border-radius: 7px 7px 0 0; background: #6bb7fb; }
+.step-window { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; width: min(236px, 100% - 2rem); padding: 15px; border-radius: 20px; background: #222225; color: #f0eff4; box-shadow: 0 10px 28px rgb(26 18 50 / .3); font-size: 13px; line-height: 1.35; }
+.step-window.step-wide { width: min(370px, 100% - 1.6rem); }
+.step-window small { font-size: 12px; color: #c4c2cc; }
+.step-line small { flex: 1 1 130px; }
+.step-key { padding: 5px 13px; border-radius: 99px; background: #46454d; font-size: 12.500px; font-weight: 600; text-align: center; white-space: nowrap; }
+.step-key.step-blue { background: #2f74e8; }
+.step-key.step-here { outline: 3px solid #ffc94d; outline-offset: 2px; }
+.step-window .step-key.step-blue { margin-top: 3px; }
+.step-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 12px; border-radius: 12px; background: #303035; }
+.step-screen { align-content: start; justify-items: center; background: linear-gradient(135deg, #4f8dff, #7c4dff 50%, #d45cf0); }
+.step-notch { width: 150px; height: 30px; border-radius: 0 0 13px 13px; background: #08080a; }
+.step-screen svg { margin: -10px 0 0 34px; }
 .brew { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem .9rem; margin-top: 1rem; font-weight: 650; }
 .brew code { flex: 0 1 auto; min-width: 0; overflow-x: auto; white-space: nowrap; background: #120c26; color: #efeaff; border-radius: 12px; padding: .7rem 1rem; font: 500 .95rem ui-monospace, "SF Mono", Menlo, monospace; }
 .brew button { border: 0; border-radius: 99px; background: #1a1232; color: #f7f5ff; font-weight: 650; font-size: .95rem; padding: .6rem 1.2rem; }
