@@ -15,7 +15,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://rifatwahid.github.io/notchamic/">
 <link rel="icon" type="image/svg+xml" href="images/notchamic-logo.svg">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=8">
 <link rel="stylesheet" href="sim.css?v=8">
 </head>
 <body>
@@ -39,7 +39,7 @@
       <a class="button" href="https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg">Download for Mac</a>
       <a class="link" href="https://github.com/rifatwahid/notchamic">View the source</a>
     </p>
-    <p class="fine">Free and open source. macOS 14 or later.</p>
+    <p class="fine">Free and open source. macOS 14 or later. macOS blocks the first start, so <a href="#first-start">allow it once</a>.</p>
   </section>
 
   <section class="demo" id="try" aria-label="Try Notchamic on a simulated Mac">
@@ -208,17 +208,24 @@
 
   <section class="install" id="install">
     <h2>Install it in a minute</h2>
-    <ol>
-      <li><b>Download and drag.</b> Open <a href="https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg">Notchamic.dmg</a> and drag Notchamic onto Applications. Or use the Homebrew command below.</li>
-      <li><b>Open it, and let macOS say no.</b> Notchamic isn't notarized by Apple, so the first start is blocked.</li>
-      <li><b>Click Open Anyway.</b> You'll find it in System Settings, under Privacy &amp; Security. macOS may ask again if you replace the app by hand.</li>
-      <li><b>Rest your pointer on the notch.</b> That's it. There is no Dock or menu bar icon, and nothing asks for a permission until you turn on something that needs one.</li>
-    </ol>
+    <h3>With Homebrew</h3>
+    <p>The quickest way, and it opens right away: Notchamic isn't notarized by Apple, so macOS would block the first start. Homebrew checks the download and lifts that block, for Notchamic only.</p>
     <div class="brew">
-      <span>With Homebrew</span>
       <code id="brew" tabindex="0">brew install --cask rifatwahid/tap/notchamic</code>
       <button type="button" id="copy" aria-live="polite">Copy</button>
     </div>
+    <h3 id="first-start">Or download it, and allow it once</h3>
+    <ol>
+      <li><b>Drag it to Applications.</b> Open <a href="https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg">Notchamic.dmg</a> and drag Notchamic onto the folder next to it.
+        <div class="shot drag" aria-hidden="true"><img src="images/notchamic-logo.svg" alt="" width="68" height="68"><svg width="46" height="20" viewBox="0 0 46 20" fill="none" stroke="currentColor" stroke-width="3.500" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10h38M33 3l8 7-8 7"/></svg><i class="folder"></i></div></li>
+      <li><b>Open it, then click Done.</b> macOS says it was not opened. Don't click <em>Move to Trash</em>, even though that button is blue.
+        <div class="shot" aria-hidden="true"><div class="mac"><strong>“Notchamic” Not Opened</strong><small>Apple could not verify “Notchamic” is free of malware…</small><span class="key blue">Move to Trash</span><span class="key here">Done</span></div></div></li>
+      <li><b>Click Open Anyway.</b> Go to System Settings, then Privacy &amp; Security, and scroll down to Security. Confirm once more with your password or Touch ID.
+        <div class="shot" aria-hidden="true"><div class="mac wide"><strong>Security</strong><div class="line"><small>“Notchamic” was blocked to protect your Mac.</small><span class="key here">Open Anyway</span></div></div></div></li>
+      <li><b>Rest your pointer on the notch.</b> That's it, and updates from inside the app don't need this again. There is no Dock or menu bar icon.
+        <div class="shot screen" aria-hidden="true"><i class="notch"></i><svg width="26" height="34" viewBox="0 0 26 34"><path d="M3 2v25l6-6 4.500 10.500 4.500-2L13.500 19H22Z" fill="#fff" stroke="#1a1232" stroke-width="2" stroke-linejoin="round"/></svg></div></li>
+    </ol>
+    <p class="fine">No Open Anyway button? It only appears after you tried to open Notchamic, so open it once more and look again.</p>
     <p class="fine">Made for Apple silicon and Intel, macOS 14 or later. Developed on macOS 27 with a Dynamic Island. Older versions, Intel and this version on a real notch have not been tried yet, so <a href="https://github.com/rifatwahid/notchamic/issues">tell me how it goes</a>.</p>
   </section>
 

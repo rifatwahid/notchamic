@@ -132,19 +132,33 @@ They drop out of the notch and fold away by themselves.
 
 ## Install
 
-**With [Homebrew](https://brew.sh)**
+**With [Homebrew](https://brew.sh)**, which opens right away:
 
 ```bash
 brew install --cask rifatwahid/tap/notchamic
 ```
 
-**Or by hand:** [download Notchamic.dmg](https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg), open it and drag Notchamic onto Applications.
+**Or by hand:** [download Notchamic.dmg](https://github.com/rifatwahid/notchamic/releases/latest/download/Notchamic.dmg), open it
+and drag Notchamic onto Applications. Then allow it once, because macOS blocks the first start:
 
-**Then, either way:**
+1. **Open Notchamic, and click Done** in the warning. Don't click *Move to Trash*, even though that button is blue.
+2. Go to **System Settings → Privacy & Security** and scroll down to **Security**. Click **Open Anyway** next to Notchamic, and
+   confirm with your password or Touch ID. The button only appears after step 1.
 
-1. **Open Notchamic.** macOS blocks it the first time, because the app is not notarized by Apple.
-2. Go to **System Settings → Privacy & Security**, scroll down and click **Open Anyway**. macOS may ask for this again after an update with Homebrew or by hand.
-3. **Look for it at the top of your screen.** Notchamic has no Dock or menu bar icon at first: rest the pointer on the notch.
+<img src="docs/images/first-start.webp" alt="First click Done in the warning, not Move to Trash. Then click Open Anyway in System Settings, under Privacy & Security." width="100%">
+
+Either way, **look for it at the top of your screen.** Notchamic has no Dock or menu bar icon at first: rest the pointer on the notch.
+
+<details>
+<summary><b>Why does macOS block it?</b></summary>
+
+Apple only lets apps start right away when their developer pays for a yearly membership and has every version checked by Apple
+("notarized"). Notchamic is free and isn't notarized, so macOS can't tell you who made it. The code is all here, and you can
+[build it yourself](#build-it-yourself). Homebrew compares the download with the checksum in
+[this file](https://github.com/rifatwahid/homebrew-tap/blob/main/Casks/notchamic.rb), and then removes the block, for Notchamic only.
+Updates from inside the app are checked with a signature of their own and don't need this again. Replacing the app by hand does.
+
+</details>
 
 | | Homebrew | By hand |
 |---|---|---|
