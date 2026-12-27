@@ -9,10 +9,17 @@ final class SettingsWindowController {
 
     func show() {
         if window == nil {
-            // As tall as the settings, but never taller than the screen: then they scroll.
+            // As tall as the settings, but never taller than the screen: then they scroll,
+            // and only the footer with the Quit button stays in place.
+            // The content starts below the title bar, although that is transparent.
+            let titleBar = NSWindow.frameRect(forContentRect: .zero, styleMask: .titled).height
             let ideal = NSHostingController(rootView: SettingsView()).view.fittingSize.height
+                + NSHostingController(rootView: SettingsFooter()).view.fittingSize.height + titleBar
             let room = (NSScreen.main?.visibleFrame.height ?? 800) - 60
-            let hosting = NSHostingController(rootView: ScrollView { SettingsView() }.frame(width: 520, height: min(ideal, room)))
+            let hosting = NSHostingController(rootView: VStack(spacing: 0) {
+                ScrollView { SettingsView() }
+                SettingsFooter()
+            }.frame(width: 520, height: min(ideal, room)))
             let window = NSWindow(contentViewController: hosting)
             window.title = "Notchamic"
             window.styleMask = [.titled, .closable, .fullSizeContentView]
@@ -65,7 +72,7 @@ struct SettingsView: View {
     @ObservedObject private var updates = UpdateChecker.shared
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 14) {
             header
 
             Label("Notchamic works without any permission. macOS only asks when you turn on something that needs one.", systemImage: "hand.raised")
@@ -99,6 +106,24 @@ struct SettingsView: View {
                         )
                     }
                     .padding(8)
+                }
+            }
+
+            // High up, because this window is also the first thing a new user sees.
+            if Statistics.address != nil {
+                GroupBox("Help improve Notchamic") {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle("Share anonymous statistics", isOn: Binding(
+                            get: { settings.shareStatistics },
+                            set: { Statistics.shared.setSharing($0) }
+                        ))
+                        Text("Once a day, only this: \(Statistics.shared.summary). No name, no ID, and never your music, notes, files or clipboard.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(8)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
 
@@ -200,16 +225,9 @@ struct SettingsView: View {
                 .padding(8)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-
-            HStack {
-                Text("To open Settings, click the gear in the dashboard, or open Notchamic again.")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                Spacer()
-                Button("Quit Notchamic") { NSApp.terminate(nil) }
-            }
         }
-        .padding(24)
+        .padding([.horizontal, .bottom], 24)
+        .padding(.top, 12)
         .frame(width: 520)
     }
 
@@ -236,6 +254,25 @@ struct SettingsView: View {
                 .background(Circle().fill(Color.secondary.opacity(0.2)))
             Text(text)
         }
+    }
+}
+
+/// Always visible below the scrolling settings.
+private struct SettingsFooter: View {
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            HStack {
+                Text("To open Settings, click the gear in the dashboard, or open Notchamic again.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                Spacer()
+                Button("Quit Notchamic") { NSApp.terminate(nil) }
+            }
+            .padding(.horizontal, 24)
+            .padding(.vertical, 12)
+        }
+        .frame(width: 520)
     }
 }
 

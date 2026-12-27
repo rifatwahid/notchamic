@@ -1,5 +1,13 @@
 # What's new
 
+## 1.0.4
+
+### New
+- **Anonymous statistics, only if you turn them on.** With the new switch in Settings, your Mac is counted once a day, so I can see how many people use Notchamic and on which Macs. Settings shows exactly what is sent: the versions of Notchamic and macOS, the processor, the kind of screen, and if it is the first time this month. No name, no ID, nothing you do.
+
+### Fixed
+- The Settings window fits on smaller screens: the **Quit Notchamic** button always stays visible, and only the settings above it scroll.
+
 ## 1.0.3
 
 ### New

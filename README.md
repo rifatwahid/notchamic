@@ -36,7 +36,7 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 
 </div>
 
-- **Free and open source.** No account, no tracking, no subscription.
+- **Free and open source.** No account, no subscription, and nothing about you is shared unless you say yes.
 - **No permission needed to start.** macOS only asks when you turn on something that needs one.
 - **Native.** Written in Swift, with no web view and nothing else to install.
 - **Compact.** Only cards with something to show appear, on glass you can make as clear as you like.
@@ -199,10 +199,16 @@ without any permission. Only these ask, and only after you click them:
 
 ### Privacy
 
-Notchamic has no account and collects nothing. It goes online for one thing only: once a day it reads the version number
+Notchamic has no account. By itself it goes online for one thing only: once a day it reads the version number
 of the newest release from its website on GitHub, and you can turn that off in Settings. (After **Connect**, see
 [Help](#help), it also loads covers from the picture servers of Spotify and YouTube.) Notes, clips and settings stay on your Mac.
 Claude Code and Codex logs are read there to add up usage, and never sent.
+
+**Anonymous statistics** are off unless you turn them on in Settings, which also shows exactly what your Mac would send, once
+a day: the versions of Notchamic and macOS, Apple silicon or Intel, the kind of screen, and if it is the
+first time this month. There is no ID in it. The service only adds it to a few sums and stores no IP addresses. It runs at
+Cloudflare, which sees your IP address when you connect, like that of any website visitor. You can read
+[what is sent](Sources/Notchamic/Statistics.swift) and [what is kept](statistics/src/worker.js), and turn it off in Settings.
 
 The clipboard history is kept in memory only and can be turned off in Settings. Pinned entries are saved on your Mac,
 unencrypted, so don't pin passwords.

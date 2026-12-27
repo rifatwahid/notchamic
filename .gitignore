@@ -4,3 +4,6 @@ build/
 dist/
 *.p12
 *.pem
+.wrangler/
+.dev.vars
+node_modules/

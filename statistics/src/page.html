@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Notchamic statistics</title>
+<style nonce="NONCE">
+:root { color-scheme: light; --page: #f6f5fa; --card: #fff; --ink: #1b1826; --soft: #625d72; --line: #e6e3ee; --mark: #6d4aff; --wash: rgb(109 74 255 / .1); }
+@media (prefers-color-scheme: dark) { :root { color-scheme: dark; --page: #0e0c14; --card: #17141f; --ink: #f1eefa; --soft: #a59fb8; --line: #2b2638; --mark: #9a82ff; --wash: rgb(154 130 255 / .12); } }
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--page); color: var(--ink); font: 15px/1.45 system-ui, sans-serif; padding: 32px 20px 60px; }
+main { max-width: 1040px; margin: auto; display: grid; gap: 16px; }
+h1 { font-size: 22px; } h2 { font-size: 15px; font-weight: 600; }
+.note, .soft { color: var(--soft); font-size: 13px; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-width: 0; }
+.tiles { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1fr; gap: 16px; }
+.tiles b { display: block; font-size: 30px; font-weight: 650; line-height: 1.2; } .tiles .hero b { font-size: 52px; line-height: 1.05; }
+.bar-row { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+select { font: inherit; font-size: 13px; color: inherit; background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 5px 8px; }
+select:focus-visible, summary:focus-visible, svg:focus-visible { outline: 2px solid var(--mark); outline-offset: 2px; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.rows { display: grid; gap: 9px; margin-top: 14px; }
+.row { display: grid; grid-template-columns: 116px 1fr; align-items: center; gap: 12px; font-size: 13px; }
+.row > span { overflow-wrap: anywhere; }
+.track { display: flex; align-items: center; gap: 8px; } .track i { height: 16px; min-width: 3px; background: var(--mark); border-radius: 0 4px 4px 0; } .track em { font-style: normal; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.plot { position: relative; margin-top: 12px; } svg { display: block; width: 100%; height: 230px; overflow: visible; border-radius: 6px; }
+svg text { fill: var(--soft); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tip { position: absolute; top: 0; translate: -50% 0; background: var(--ink); color: var(--card); font-size: 12px; padding: 5px 9px; border-radius: 8px; white-space: nowrap; pointer-events: none; }
+details { font-size: 13px; margin-top: 12px; } summary { cursor: pointer; color: var(--soft); } .scroll { max-height: 260px; overflow: auto; }
+table { border-collapse: collapse; margin-top: 8px; } td, th { text-align: left; padding: 3px 22px 3px 0; font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .tiles { grid-template-columns: 1fr 1fr; } .grid { grid-template-columns: 1fr; } }
+</style>
+<main>
+  <div><h1>Notchamic statistics</h1><p class="note">Only Macs whose users agreed to share are counted, so the real numbers are higher. Days are in UTC.</p></div>
+  <div class="tiles" id="tiles"></div>
+  <section class="card">
+    <div class="bar-row"><h2>Macs using Notchamic per day</h2><select id="range" aria-label="Time range"><option value="30">Last 30 days</option><option value="90">Last 90 days</option><option value="365">Last 12 months</option></select></div>
+    <div class="plot" id="plot"></div>
+    <details><summary>Show as a table</summary><div class="scroll" id="day-table"></div></details>
+  </section>
+  <div class="bar-row"><h2>What they use</h2><select id="month" aria-label="Month"></select></div>
+  <div class="grid" id="parts"></div>
+  <section class="card"><h2>Downloads per version</h2><p class="soft">From GitHub: updates, Homebrew and repeated downloads count too.</p><div class="rows" id="downloads"><p class="soft">Loading…</p></div></section>
+</main>
+<script nonce="NONCE">
+const data = "DATA";
+const $ = id => document.getElementById(id), number = n => n.toLocaleString('en');
+const make = (tag, text, name) => { const e = document.createElement(tag); if (text !== undefined) e.textContent = text; if (name) e.className = name; return e; };
+const dayName = d => new Date(d + 'T00:00Z').toLocaleDateString('en', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+const monthName = m => new Date(m + '-01T00:00Z').toLocaleDateString('en', { month: 'long', year: 'numeric', timeZone: 'UTC' });
+const perDay = new Map(data.days.map(d => [d.period, d.n]));
+const back = days => new Date(Date.parse(data.today) - days * 864e5).toISOString().slice(0, 10);
+const inMonth = (month, what) => data.months.filter(r => r.period === month && r.what === what);
+
+function tile(label, value, name) { const box = make('div', undefined, 'card' + (name ? ' ' + name : '')); box.append(make('span', label, 'soft'), make('b', value)); $('tiles').append(box); return box.lastChild; }
+const month = data.today.slice(0, 7);
+tile('Macs this month', number(inMonth(month, 'users')[0]?.n ?? 0), 'hero');
+tile('Yesterday', number(perDay.get(back(1)) ?? 0));
+tile('Today so far', number(perDay.get(data.today) ?? 0));
+const total = tile('Downloads in total', '…');
+
+function bars(box, rows, sum) {
+  const most = Math.max(...rows.map(r => r[1]), 1);
+  box.replaceChildren(...rows.map(([name, n]) => {
+    const row = make('div', undefined, 'row'), track = make('div', undefined, 'track'), bar = make('i');
+    bar.style.width = `calc((100% - 64px) * ${n / most})`;
+    row.title = sum ? `${name}: ${number(n)} (${Math.round(n / sum * 100)}%)` : `${name}: ${number(n)}`;
+    track.append(bar, make('em', number(n))); row.append(make('span', name), track); return row;
+  }));
+  if (!rows.length) box.replaceChildren(make('p', 'Nothing yet.', 'soft'));
+}
+
+const parts = [['macos', 'macOS version', v => 'macOS ' + v], ['app', 'Notchamic version', v => v], ['chip', 'Processor', v => ({ apple: 'Apple silicon', intel: 'Intel' })[v]], ['screen', 'Screen', v => ({ island: 'Dynamic Island', notch: 'Notch', none: 'Neither' })[v]]];
+function drawParts() {
+  $('parts').replaceChildren(...parts.map(([what, title, name]) => {
+    const card = make('section', undefined, 'card'), box = make('div', undefined, 'rows'), all = inMonth($('month').value, what);
+    const rows = all.slice(0, 8).map(r => [name(r.value), r.n]), rest = all.slice(8).reduce((s, r) => s + r.n, 0);
+    if (rest) rows.push(['Others', rest]);
+    bars(box, rows, all.reduce((s, r) => s + r.n, 0)); card.append(make('h2', title), box); return card;
+  }));
+}
+const months = [...new Set([month, ...data.months.map(r => r.period).reverse()])];
+$('month').append(...months.map(m => Object.assign(make('option', monthName(m)), { value: m }))); $('month').onchange = drawParts; drawParts();
+
+function drawDays() {
+  const count = Number($('range').value), days = Array.from({ length: count }, (_, i) => back(count - 1 - i)).map(d => [d, perDay.get(d) ?? 0]);
+  const plot = $('plot'), W = plot.clientWidth, H = 230, left = 38, right = 12, top = 30, bottom = 24;
+  const most = Math.max(...days.map(d => d[1]), 4), power = 10 ** Math.floor(Math.log10(most / 4)), step = Math.max(1, [1, 2, 2.5, 5, 10].map(s => s * power).find(s => s * 4 >= most && Number.isInteger(s)) ?? Math.ceil(most / 4)), high = step * 4;
+  const x = i => left + i / (count - 1) * (W - left - right), y = n => H - bottom - n / high * (H - top - bottom);
+  const svg = (tag, set, text) => { const e = document.createElementNS('http://www.w3.org/2000/svg', tag); for (const k in set) e.setAttribute(k, set[k]); if (text !== undefined) e.textContent = text; return e; };
+  const root = svg('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', tabindex: 0, 'aria-label': `Macs per day, last ${count} days. Use the arrow keys to read single days.` });
+  for (let i = 0; i <= 4; i++) root.append(svg('line', { x1: left, x2: W - right, y1: y(i * step), y2: y(i * step), stroke: 'var(--line)' }), svg('text', { x: left - 8, y: y(i * step) + 4, 'text-anchor': 'end' }, number(i * step)));
+  const labels = W < 500 ? 3 : 5;
+  for (let k = 0; k <= labels; k++) { const i = Math.round(k / labels * (count - 1)); root.append(svg('text', { x: x(i), y: H - 4, 'text-anchor': k === 0 ? 'start' : k === labels ? 'end' : 'middle' }, dayName(days[i][0]))); }
+  const line = days.map((d, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)} ${y(d[1]).toFixed(1)}`).join('');
+  root.append(svg('path', { d: `${line}L${x(count - 1)} ${y(0)}L${x(0)} ${y(0)}Z`, fill: 'var(--wash)' }), svg('path', { d: line, fill: 'none', stroke: 'var(--mark)', 'stroke-width': 2, 'stroke-linejoin': 'round', 'stroke-linecap': 'round' }));
+  const guide = svg('line', { y1: top, y2: y(0), stroke: 'var(--soft)', visibility: 'hidden' }), dot = svg('circle', { r: 5, fill: 'var(--mark)', stroke: 'var(--card)', 'stroke-width': 2, cx: x(count - 1), cy: y(days[count - 1][1]) });
+  root.append(guide, dot);
+  const tip = make('div', '', 'tip'); tip.hidden = true;
+  let at = count - 1;
+  const point = i => { at = Math.max(0, Math.min(count - 1, i)); const [d, n] = days[at]; guide.setAttribute('x1', x(at)); guide.setAttribute('x2', x(at)); guide.setAttribute('visibility', 'visible'); dot.setAttribute('cx', x(at)); dot.setAttribute('cy', y(n)); tip.textContent = `${dayName(d)}: ${number(n)}`; tip.style.left = Math.max(50, Math.min(W - 50, x(at))) + 'px'; tip.hidden = false; };
+  const leave = () => { tip.hidden = true; guide.setAttribute('visibility', 'hidden'); dot.setAttribute('cx', x(count - 1)); dot.setAttribute('cy', y(days[count - 1][1])); at = count - 1; };
+  root.onpointermove = e => point(Math.round((e.offsetX - left) / (W - left - right) * (count - 1))); root.onpointerleave = leave; root.onblur = leave; root.onfocus = () => { if (root.matches(':focus-visible')) point(at); };
+  root.onkeydown = e => { const move = { ArrowLeft: -1, ArrowRight: 1 }[e.key]; if (move) { e.preventDefault(); point(at + move); } };
+  plot.replaceChildren(root, tip);
+  const table = make('table'), head = make('tr'); head.append(make('th', 'Day'), make('th', 'Macs')); table.append(head, ...days.toReversed().map(([d, n]) => { const r = make('tr'); r.append(make('td', d), make('td', number(n))); return r; })); $('day-table').replaceChildren(table);
+}
+$('range').onchange = drawDays; addEventListener('resize', drawDays); drawDays();
+
+fetch('https://api.github.com/repos/rifatwahid/notchamic/releases?per_page=100').then(r => { if (!r.ok) throw 0; return r.json(); }).then(list => {
+  const rows = list.map(r => [r.tag_name.replace('v', ''), r.assets.filter(a => a.name.endsWith('.dmg')).reduce((s, a) => s + a.download_count, 0)]);
+  total.textContent = number(rows.reduce((s, r) => s + r[1], 0)); bars($('downloads'), rows.slice(0, 10));
+}).catch(() => { total.textContent = '–'; $('downloads').replaceChildren(make('p', 'GitHub did not answer. Try again later.', 'soft')); });
+</script>
+</html>

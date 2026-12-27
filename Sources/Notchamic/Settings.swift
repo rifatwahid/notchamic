@@ -73,6 +73,11 @@ final class Settings: ObservableObject {
         didSet { defaults.set(usedScreenCapture, forKey: "usedScreenCapture") }
     }
 
+    /// Share anonymous statistics. Off until the user turns it on, see `Statistics`.
+    @Published var shareStatistics: Bool {
+        didSet { defaults.set(shareStatistics, forKey: "shareStatistics") }
+    }
+
     /// Look once a day for a new version.
     @Published var updateChecks: Bool {
         didSet { defaults.set(updateChecks, forKey: "updateChecks") }
@@ -135,6 +140,7 @@ final class Settings: ObservableObject {
         menuBarIcon = defaults.bool(forKey: "menuBarIcon")
         clipboardHistory = defaults.bool(forKey: "clipboardHistory")
         updateChecks = defaults.bool(forKey: "updateChecks")
+        shareStatistics = defaults.bool(forKey: "shareStatistics")
         recentDownloads = defaults.bool(forKey: "recentDownloads")
         musicScripting = defaults.bool(forKey: "musicScripting")
         usedScreenCapture = defaults.bool(forKey: "usedScreenCapture")

@@ -1,0 +1,24 @@
+name = "notchamic-statistics"
+main = "src/worker.js"
+compatibility_date = "2026-12-01"
+workers_dev = true
+preview_urls = false
+
+# Cloudflare must not keep a log of requests: it would hold IP addresses.
+[observability]
+enabled = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "notchamic-statistics"
+database_id = "8e88dc83-3d91-484d-900e-10de6be645ca"
+
+[[ratelimits]]
+name = "LIMIT"
+namespace_id = "2701"
+simple = { limit = 20, period = 60 }
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true
