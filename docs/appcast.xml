@@ -4,25 +4,22 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>Notchamic</title>
         <item>
-            <title>1.0.3</title>
-            <pubDate>Sat, 26 Dec 2026 13:23:05 +0000</pubDate>
+            <title>1.0.4</title>
+            <pubDate>Sun, 27 Dec 2026 11:54:20 +0000</pubDate>
             <link>https://rifatwahid.github.io/notchamic/</link>
-            <sparkle:version>9</sparkle:version>
-            <sparkle:shortVersionString>1.0.3</sparkle:shortVersionString>
+            <sparkle:version>10</sparkle:version>
+            <sparkle:shortVersionString>1.0.4</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <description sparkle:format="markdown"><![CDATA[
 ### New
-- **No permission questions at the start.** Notchamic opens and shows its dashboard without asking for anything. macOS only asks after you click something that needs it: your calendar, reminders, the Downloads folder, screenshots, or hiding menu bar icons.
-- **Music from any app.** Safari, podcasts and video players too, with cover and controls, and without "wants to control" questions.
-- Bluetooth alerts and dark mode no longer need a permission.
-- Covers come from macOS itself instead of the internet.
+- **Anonymous statistics, only if you turn them on.** With the new switch in Settings, your Mac is counted once a day, so I can see how many people use Notchamic and on which Macs. Settings shows exactly what is sent: the versions of Notchamic and macOS, the processor, the kind of screen, and if it is the first time this month. No name, no ID, nothing you do.
 
-### Changed
-- Hiding menu bar icons is off for new users on every macOS. If you use it already, it stays on.]]></description>
-            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.3/Notchamic.dmg" type="application/octet-stream" sparkle:edSignature="qT1qFgpMB0djIfezCvVFb+weRgvQHif4tXiiUiIEO/LxqVNIfHd7R+H5kU3Evhczhtzc8xslyzW00x5DM62dAA==" length="5007199"></enclosure>
+### Fixed
+- The Settings window fits on smaller screens: the **Quit Notchamic** button always stays visible, and only the settings above it scroll.]]></description>
+            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.4/Notchamic.dmg" type="application/octet-stream" sparkle:edSignature="sZxzTym515eKqjZmANmc9v9GdJijz9230/jfDP4YpWgrMvdesvrTnjmAcWyRO3da3yRlk14Cg4sru1keAzlbAg==" length="5037016"></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: oU6MMp/xro3BQ1MfXZEgzc7gZ50D3FM9XXvJgFnCLjJuW0raaolGgePy7ouGbvq2GQpBy6MceLx99W29RzwtCQ==
-length: 1827
+edSignature: LLg8Yt/w97t58KxdIGg99kYUXILziKzRoWT9LRjJiXQnUbMELZb+fQSh3qltYsnbeNOkPFVt+j/3pwMACZ5ZDQ==
+length: 1720
 -->
