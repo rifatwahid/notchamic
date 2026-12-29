@@ -8,7 +8,7 @@ import SwiftUI
 /// asks the user whether Notchamic may control each of them.
 ///
 /// Spotify and Music are driven by AppleScript. YouTube Music has no desktop API, so it
-/// is read from its tab (or installed web app) in a Chromium browser or Orion: AppleScript
+/// is read from its tab (or installed web app) in a Chromium browser, Safari or Orion: AppleScript
 /// finds the tab and runs a small script in it. Chromium needs its "Allow JavaScript from
 /// Apple Events" option for that; without it only the title and media keys are available.
 ///
@@ -18,7 +18,7 @@ final class MusicController: ObservableObject {
     struct Browser: Hashable, Sendable {
         let name: String
         let bundleID: String
-        /// Orion uses Safari's scripting terms ("do JavaScript", "name of tab").
+        /// Safari's scripting terms, which Orion uses too ("do JavaScript", "name of tab").
         var usesSafariTerms = false
 
         /// AppleScript that runs `javascript` (already escaped) in the tab held by `tab`.
@@ -80,6 +80,11 @@ final class MusicController: ObservableObject {
         Browser(name: "Google Chrome", bundleID: "com.google.Chrome"),
         Browser(name: "Brave Browser", bundleID: "com.brave.Browser"),
         Browser(name: "Microsoft Edge", bundleID: "com.microsoft.edgemac"),
+        Browser(name: "Opera", bundleID: "com.operasoftware.Opera"),
+        Browser(name: "Vivaldi", bundleID: "com.vivaldi.Vivaldi"),
+        Browser(name: "Arc", bundleID: "company.thebrowser.Browser"),
+        Browser(name: "Chromium", bundleID: "org.chromium.Chromium"),
+        Browser(name: "Safari", bundleID: "com.apple.Safari", usesSafariTerms: true),
         Browser(name: "Orion", bundleID: "com.kagi.kagimacOS", usesSafariTerms: true),
     ]
 
@@ -90,6 +95,13 @@ final class MusicController: ObservableObject {
     @Published private(set) var artist = ""
     @Published private(set) var isPlaying = false
     @Published private(set) var artwork: NSImage?
+    /// Shown while there is no cover, as macOS does it.
+    @Published private(set) var appIcon: NSImage?
+    @Published private(set) var isLive = false
+    /// What the app or page takes. Pages often have no next or previous track.
+    @Published private(set) var canGoNext = true
+    @Published private(set) var canGoBack = true
+    @Published private(set) var canSeek = true
     @Published private(set) var automationDenied = false
     /// The app that has to be asked, because macOS does not tell what it plays.
     @Published private(set) var needsAccess: String?
@@ -141,7 +153,7 @@ final class MusicController: ObservableObject {
     /// Moves the playhead to `fraction` (0...1) of the track. Call with `commit: false`
     /// while dragging and `commit: true` when the pointer is released.
     func scrub(to fraction: Double, commit: Bool) {
-        guard duration > 0, let source else { return }
+        guard duration > 0, canSeek, let source else { return }
         let seconds = min(max(fraction, 0), 1) * duration
         position = seconds
         scrubHoldUntil = Date().addingTimeInterval(1.5)
@@ -156,7 +168,7 @@ final class MusicController: ObservableObject {
 
     /// Jumps forward or back by `seconds` within the current track.
     func skip(by seconds: Double) {
-        guard duration > 0 else { return }
+        guard duration > 0, canSeek else { return }
         scrub(to: (position + seconds) / duration, commit: true)
     }
 
@@ -192,6 +204,7 @@ final class MusicController: ObservableObject {
             case .playPause: verb = "playpause"
             case .next: verb = "next track"
             case .previous: verb = "previous track"
+            case .seek: return
             }
             AppleScript.run("tell application \"\(source.appName)\" to \(verb)")
         case .youtube(let browser):
@@ -203,6 +216,7 @@ final class MusicController: ObservableObject {
                 js = "var b=document.querySelector('ytmusic-player-bar .next-button')||document.querySelector('.ytp-next-button');if(b){b.click()}"
             case .previous:
                 js = "var b=document.querySelector('ytmusic-player-bar .previous-button')||document.querySelector('.ytp-prev-button');if(b){b.click()}else{var v=document.querySelector('video');if(v){v.currentTime=0}}"
+            case .seek: return
             }
             let result = runInYouTubeTab(browser: browser, javascript: js)
             // No tab access: fall back to the system media keys.
@@ -218,6 +232,7 @@ final class MusicController: ObservableObject {
         case .playPause: key = 16 // NX_KEYTYPE_PLAY
         case .next: key = 17 // NX_KEYTYPE_NEXT
         case .previous: key = 18 // NX_KEYTYPE_PREVIOUS
+        case .seek: return
         }
         for down in [true, false] {
             let flags: Int = (down ? 0xA : 0xB) << 8
@@ -235,6 +250,8 @@ final class MusicController: ObservableObject {
     private struct Reading: Sendable {
         var source: Source?
         var info: [String] = []
+        /// What macOS said, if it did.
+        var track: NowPlaying.Track?
         var candidate: Source?
         var denied = false
         var hint: String?
@@ -273,6 +290,8 @@ final class MusicController: ObservableObject {
             isPlaying = false
             artwork = nil
             artworkKey = ""
+            appIcon = nil
+            isLive = false
             return
         }
 
@@ -291,12 +310,17 @@ final class MusicController: ObservableObject {
         artist = info[2]
         if Date() >= scrubHoldUntil { position = Self.seconds(info[4]) }
         duration = Self.seconds(info[5])
+        isLive = reading.track?.live ?? false
+        canGoNext = reading.track?.takes(.next) ?? true
+        canGoBack = reading.track?.takes(.previous) ?? true
+        canSeek = reading.track?.takes(.seek) ?? true
 
         let key = "\(source.label)|\(info[1])|\(info[2])|\(info[3])"
         if key != artworkKey {
             artworkKey = key
             artwork = nil
-            loadArtwork(for: source, url: info[3], key: key)
+            appIcon = Self.icon(of: source)
+            loadArtwork(for: source, reference: info[3], key: key)
         }
     }
 
@@ -309,10 +333,12 @@ final class MusicController: ObservableObject {
         switch NowPlaying.read() {
         case .track(let track):
             systemWorks = true
-            guard track.playing || track.age < forgetAfter else { return Reading() }
+            guard let title = track.shownTitle, track.playing || track.age < forgetAfter else { return Reading() }
             var reading = Reading()
-            reading.source = .system(name: track.name ?? "", bundleID: track.bundleID)
-            reading.info = [track.playing ? "playing" : "paused", track.title, track.artist, "", String(track.position), String(track.duration)]
+            reading.track = track
+            reading.source = .system(name: track.name ?? (track.isPrivatePage ? "Private window" : ""), bundleID: track.bundleID)
+            // The fourth is macOS's own title, which finds the cover.
+            reading.info = [track.playing ? "playing" : "paused", title, track.artist, track.title, String(track.position), String(track.duration)]
             return reading
         case .nothing:
             systemWorks = true
@@ -475,13 +501,20 @@ final class MusicController: ObservableObject {
 
     // MARK: Artwork
 
-    private func loadArtwork(for source: Source, url: String, key: String) {
+    private static func icon(of source: Source) -> NSImage? {
+        // The running program knows its icon even when it isn't in the Applications folder.
+        NSRunningApplication.runningApplications(withBundleIdentifier: source.bundleID).first?.icon
+            ?? NSWorkspace.shared.urlForApplication(withBundleIdentifier: source.bundleID).map { NSWorkspace.shared.icon(forFile: $0.path) }
+    }
+
+    /// `reference` is the cover's address, or the title macOS has for the track.
+    private func loadArtwork(for source: Source, reference: String, key: String) {
         switch source {
         case .system:
-            loadSystemCover(title: title, key: key, attempts: 4)
+            loadSystemCover(title: reference, key: key, attempts: 4)
         case .spotify, .youtube:
             Task { [weak self] in
-                guard let image = await CoverArt.load(url), let self, self.artworkKey == key else { return }
+                guard let image = await CoverArt.load(reference), let self, self.artworkKey == key else { return }
                 self.artwork = image
             }
         case .music:

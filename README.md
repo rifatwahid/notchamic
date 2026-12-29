@@ -48,7 +48,7 @@ Rest the pointer on it for your music, next meeting, AI limits, notes and tools.
 
 | Card | What it shows |
 |---|---|
-| 🎵 **Music** | Cover, title, progress and controls for whatever is playing: Spotify, Apple Music, YouTube, podcasts and more |
+| 🎵 **Music** | Cover, title, progress and controls for whatever is playing: any website in any browser, live streams, Spotify, Apple Music, podcasts and more |
 | 📅 **Next meeting** | What's next and how long until it starts, with a Join button when the event has a link |
 | ✨ **AI limits** | Claude's five-hour and weekly limits, plus tokens per day and per model for Claude Code and Codex |
 | 📝 **Quick note** | One note that is always there and saves itself |
@@ -234,8 +234,8 @@ unencrypted, so don't pin passwords.
 
 macOS normally tells Notchamic what is playing in any app. If your version of macOS doesn't, Notchamic has to ask the app
 itself. Click **Connect**, and macOS asks if Notchamic may control it. That works with Spotify, Apple Music, and YouTube
-in Chrome, Brave, Edge or Orion. For the cover and progress of YouTube, also turn on **View → Developer → Allow JavaScript
-from Apple Events** in the browser (in Orion: **Develop**).
+in Safari, Chrome, Edge, Brave, Opera, Vivaldi, Arc or Orion. For the cover and progress of YouTube, also turn on **View → Developer → Allow JavaScript
+from Apple Events** in the browser (in Safari and Orion: **Develop**).
 
 A track that was paused more than an hour ago disappears from the dashboard.
 

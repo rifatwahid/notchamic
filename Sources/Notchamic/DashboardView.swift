@@ -80,13 +80,16 @@ private struct MusicCard: View {
                         artwork
                         VStack(alignment: .leading, spacing: 2) {
                             if !music.sourceLabel.isEmpty {
-                                Text(music.sourceLabel.uppercased())
+                                Text(music.sourceLabel.uppercased() + (music.isLive ? " · LIVE" : ""))
+                                    .lineLimit(1)
                                     .font(.system(size: 8, weight: .bold))
                                     .tracking(0.6)
                                     .foregroundStyle(Color.white.opacity(0.55))
                             }
                             Text(music.title).font(.system(size: 13, weight: .bold)).lineLimit(2)
-                            Text(music.artist).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                            if !music.artist.isEmpty {
+                                Text(music.artist).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
+                            }
                         }
                         Spacer(minLength: 0)
                     }
@@ -114,7 +117,11 @@ private struct MusicCard: View {
             } else {
                 ZStack {
                     Color.white.opacity(0.1)
-                    Image(systemName: "music.note").font(.system(size: 24)).foregroundStyle(.secondary)
+                    if let icon = music.appIcon {
+                        Image(nsImage: icon).resizable().padding(7)
+                    } else {
+                        Image(systemName: "music.note").font(.system(size: 24)).foregroundStyle(.secondary)
+                    }
                 }
             }
         }
@@ -130,9 +137,11 @@ private struct MusicCard: View {
                     Capsule().fill(Color.white.opacity(0.18)).frame(height: 4)
                     Capsule().fill(Color.white.opacity(0.9))
                         .frame(width: max(4, proxy.size.width * fraction), height: 4)
-                    Circle().fill(Color.white)
-                        .frame(width: 9, height: 9)
-                        .offset(x: max(0, proxy.size.width * fraction - 4.5))
+                    if music.canSeek {
+                        Circle().fill(Color.white)
+                            .frame(width: 9, height: 9)
+                            .offset(x: max(0, proxy.size.width * fraction - 4.5))
+                    }
                 }
                 .frame(maxHeight: .infinity)
                 .contentShape(Rectangle())
@@ -143,7 +152,8 @@ private struct MusicCard: View {
                 )
             }
             .frame(height: 16)
-            .help("Click or drag to jump to a position")
+            .allowsHitTesting(music.canSeek)
+            .help(music.canSeek ? "Click or drag to jump to a position" : "")
             HStack {
                 Text(Self.time(music.position))
                 Spacer()
@@ -160,14 +170,16 @@ private struct MusicCard: View {
         return CGFloat(min(max(music.position / music.duration, 0), 1))
     }
 
+    private var canSkip: Bool { music.duration > 0 && music.canSeek }
+
     private var controls: some View {
         HStack(spacing: 8) {
             Spacer(minLength: 0)
-            button("backward.fill", 12, music.previous)
-            if music.duration > 0 { button("gobackward.10", 13) { music.skip(by: -10) } }
+            button("backward.fill", 12, music.previous).disabled(!music.canGoBack)
+            if canSkip { button("gobackward.10", 13) { music.skip(by: -10) } }
             button(music.isPlaying ? "pause.fill" : "play.fill", 20, music.playPause)
-            if music.duration > 0 { button("goforward.10", 13) { music.skip(by: 10) } }
-            button("forward.fill", 12, music.next)
+            if canSkip { button("goforward.10", 13) { music.skip(by: 10) } }
+            button("forward.fill", 12, music.next).disabled(!music.canGoNext)
             Spacer(minLength: 0)
         }
     }

@@ -1,5 +1,14 @@
 # What's new
 
+## 1.0.5
+
+### New
+- **Music from any website.** The music card now shows whatever macOS shows in Control Center, from any site and any browser, still without a permission. New are live streams such as web radio and Twitch, private windows in Safari and Orion, and pages without a title.
+- Buttons that a site doesn't offer are greyed out, as macOS does it. Without a cover you see the app's icon.
+
+### Fixed
+- On older macOS versions the music card could stay empty. Notchamic now asks those versions directly, without "Connect".
+
 ## 1.0.4
 
 ### New
