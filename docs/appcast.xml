@@ -4,22 +4,23 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
     <channel>
         <title>Notchamic</title>
         <item>
-            <title>1.0.4</title>
-            <pubDate>Sun, 27 Dec 2026 11:54:20 +0000</pubDate>
+            <title>1.0.5</title>
+            <pubDate>Tue, 29 Dec 2026 12:13:11 +0000</pubDate>
             <link>https://rifatwahid.github.io/notchamic/</link>
-            <sparkle:version>10</sparkle:version>
-            <sparkle:shortVersionString>1.0.4</sparkle:shortVersionString>
+            <sparkle:version>11</sparkle:version>
+            <sparkle:shortVersionString>1.0.5</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <description sparkle:format="markdown"><![CDATA[
 ### New
-- **Anonymous statistics, only if you turn them on.** With the new switch in Settings, your Mac is counted once a day, so I can see how many people use Notchamic and on which Macs. Settings shows exactly what is sent: the versions of Notchamic and macOS, the processor, the kind of screen, and if it is the first time this month. No name, no ID, nothing you do.
+- **Music from any website.** The music card now shows whatever macOS shows in Control Center, from any site and any browser, still without a permission. New are live streams such as web radio and Twitch, private windows in Safari and Orion, and pages without a title.
+- Buttons that a site doesn't offer are greyed out, as macOS does it. Without a cover you see the app's icon.
 
 ### Fixed
-- The Settings window fits on smaller screens: the **Quit Notchamic** button always stays visible, and only the settings above it scroll.]]></description>
-            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.4/Notchamic.dmg" type="application/octet-stream" sparkle:edSignature="sZxzTym515eKqjZmANmc9v9GdJijz9230/jfDP4YpWgrMvdesvrTnjmAcWyRO3da3yRlk14Cg4sru1keAzlbAg==" length="5037016"></enclosure>
+- On older macOS versions the music card could stay empty. Notchamic now asks those versions directly, without "Connect".]]></description>
+            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.5/Notchamic.dmg" type="application/octet-stream" sparkle:edSignature="e/fIhVNi7pHuxg1WirurvPVI3shNt/7H+Kah6yUnJWkxDyDUQNHCIp/ZFZC62BrVMuszHHse646XbCF9aBFUBg==" length="5065262"></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: LLg8Yt/w97t58KxdIGg99kYUXILziKzRoWT9LRjJiXQnUbMELZb+fQSh3qltYsnbeNOkPFVt+j/3pwMACZ5ZDQ==
-length: 1720
+edSignature: tUnta+XtPBGiQ5g/LuQW8/Nhl5Ao5YevLwHjyjo+Qcw+SPfcGxlcFmkOblDE5pOeEhwaOaADAhkk4JXbsW1RBg==
+length: 1721
 -->
