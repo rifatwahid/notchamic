@@ -1,6 +1,6 @@
 import AppKit
 
-/// Looks once a day for a newer Notchamic and says so in the notch.
+/// Looks twice a day at most for a newer Notchamic and says so in the notch.
 ///
 /// It only reads the version number from the feed. Downloading, checking the signature and installing is done by
 /// Notchamic Updater, a separate program inside the app: see `Sources/NotchamicUpdater`.
@@ -10,17 +10,22 @@ final class UpdateChecker: ObservableObject {
 
     /// The version that can be installed, for example "1.0.3".
     @Published private(set) var available: String?
+    /// When the feed was last read.
+    @Published private(set) var lastCheck = UserDefaults.standard.object(forKey: "lastUpdateCheck") as? Date
 
     static let current = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
 
     private weak var alerts: AlertCenter?
     private var timer: Timer?
+    /// Runs while a message waits for somebody to see it.
+    private var waiting: Timer?
     private let defaults = UserDefaults.standard
-    private static let day: TimeInterval = 86_400
+    private static let halfDay: TimeInterval = 12 * 3_600
+    private static let week: TimeInterval = 7 * 86_400
 
     func start(alerts: AlertCenter) {
         self.alerts = alerts
-        // Asks more often than once a day whether a day is over, because the Mac may sleep in between.
+        // Asks more often whether half a day is over, because the Mac may sleep in between.
         timer = Timer.scheduledTimer(withTimeInterval: 1_800, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.checkIfDue() }
         }
@@ -32,12 +37,13 @@ final class UpdateChecker: ObservableObject {
             let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
             guard app?.bundleIdentifier == "com.notchamic.updater" else { return }
             MainActor.assumeIsolated {
-                if self?.available != nil { self?.check() }
+                if self?.available != nil { self?.offer() }
             }
         }
-        // Always after starting, when the network is up: what was found last time may be installed by now.
+        // After starting, when the network is up. Starting again soon only offers what was found last time.
         DispatchQueue.main.asyncAfter(deadline: .now() + 20) { [weak self] in
-            if Settings.shared.updateChecks { self?.check() }
+            if Settings.shared.updateChecks { self?.offer() }
+            self?.checkIfDue()
         }
     }
 
@@ -64,23 +70,33 @@ final class UpdateChecker: ObservableObject {
 
     private func checkIfDue() {
         guard Settings.shared.updateChecks else { return }
-        let last = defaults.object(forKey: "lastUpdateCheck") as? Date ?? .distantPast
+        let last = lastCheck ?? .distantPast
         // A date in the future means that the clock was changed.
-        if last > Date() || Date().timeIntervalSince(last) > Self.day { check() }
+        if last > Date() || Date().timeIntervalSince(last) > Self.halfDay { check() }
     }
 
     private func check() {
         guard let address = Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String, let url = URL(string: address) else { return }
         Task {
             guard let release = await UpdateFeed.newest(at: url) else { return } // Offline, probably. Tries again later.
-            defaults.set(Date(), forKey: "lastUpdateCheck")
-            let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
-            available = release.isNewer(than: build) && release.runs(on: ProcessInfo.processInfo.operatingSystemVersion) ? release.version : nil
-            if let available { announce(release, available) }
+            lastCheck = Date()
+            defaults.set(lastCheck, forKey: "lastUpdateCheck")
+            defaults.set([release.version, release.build, release.minimumSystem], forKey: "newestRelease")
+            offer()
         }
     }
 
-    /// Once for each version, and again a week later. The dot on the gear stays.
+    /// Offers the newest release that was found, if it isn't installed.
+    private func offer() {
+        guard let found = defaults.stringArray(forKey: "newestRelease"), found.count == 3 else { return }
+        let release = UpdateFeed.Release(version: found[0], build: found[1], minimumSystem: found[2])
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? ""
+        waiting?.invalidate()
+        available = release.isNewer(than: build) && release.runs(on: ProcessInfo.processInfo.operatingSystemVersion) ? release.version : nil
+        if let available { announce(release, available) }
+    }
+
+    /// Once for each version, and again a week later. The Update button in the open notch stays.
     private func announce(_ release: UpdateFeed.Release, _ version: String) {
         // "Skip This Version" in the updater, which keeps it in Notchamic's settings.
         guard defaults.string(forKey: "SUSkippedVersion") != release.build else {
@@ -88,13 +104,35 @@ final class UpdateChecker: ObservableObject {
             return
         }
         let last = defaults.object(forKey: "updateAlertDate") as? Date ?? .distantPast
-        guard defaults.string(forKey: "updateAlertVersion") != version || Date().timeIntervalSince(last) > 7 * Self.day else { return }
-        defaults.set(version, forKey: "updateAlertVersion")
-        defaults.set(Date(), forKey: "updateAlertDate")
+        guard defaults.string(forKey: "updateAlertVersion") != version || Date().timeIntervalSince(last) > Self.week else { return }
+        // Nobody may be there, or the dashboard is open. Tries until it was shown.
+        waiting = Timer.scheduledTimer(withTimeInterval: 30, repeats: true) { [weak self] _ in
+            MainActor.assumeIsolated { self?.post(version) }
+        }
+        waiting?.tolerance = 5
+        // After the timer is set, because being shown ends it.
+        post(version)
+    }
+
+    private func post(_ version: String) {
+        guard Settings.shared.updateChecks, Self.isSomebodyThere else { return }
         alerts?.post(IslandAlert(
             symbol: "arrow.down.circle.fill", tint: .brand, title: "Notchamic \(version) is available", detail: "Click to see what's new and update",
-            action: { [weak self] in self?.openUpdater() }
+            action: { [weak self] in self?.openUpdater() },
+            visibleTime: 12,
+            onShow: { [weak self] in
+                self?.waiting?.invalidate()
+                self?.defaults.set(version, forKey: "updateAlertVersion")
+                self?.defaults.set(Date(), forKey: "updateAlertDate")
+            }
         ))
+    }
+
+    /// The screen is unlocked and the Mac was used in the last 20 seconds.
+    private static var isSomebodyThere: Bool {
+        let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+        guard session?["CGSSessionScreenIsLocked"] as? Bool != true, let anyInput = CGEventType(rawValue: ~0) else { return false }
+        return CGEventSource.secondsSinceLastEventType(.combinedSessionState, eventType: anyInput) < 20
     }
 }
 

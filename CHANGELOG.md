@@ -5,9 +5,14 @@
 ### New
 - **Music from any website.** The music card now shows whatever macOS shows in Control Center, from any site and any browser, still without a permission. New are live streams such as web radio and Twitch, private windows in Safari and Orion, and pages without a title.
 - Buttons that a site doesn't offer are greyed out, as macOS does it. Without a cover you see the app's icon.
+- **An Update button in the open notch.** It stays there, on every page, until you have the newest version.
+- **You hear about updates sooner.** Notchamic now looks twice a day instead of once.
+- Settings shows the installed version next to the update button, and when it last looked for a new one.
 
 ### Fixed
 - On older macOS versions the music card could stay empty. Notchamic now asks those versions directly, without "Connect".
+- The message about a new version could go unnoticed, because it also came while the Mac was locked or nobody was there. It now waits until you use your Mac, and stays longer.
+- On smaller screens, the last line of Settings was cut off.
 
 ## 1.0.4
 

@@ -78,7 +78,7 @@ final class Settings: ObservableObject {
         didSet { defaults.set(shareStatistics, forKey: "shareStatistics") }
     }
 
-    /// Look once a day for a new version.
+    /// Look twice a day for a new version.
     @Published var updateChecks: Bool {
         didSet { defaults.set(updateChecks, forKey: "updateChecks") }
     }

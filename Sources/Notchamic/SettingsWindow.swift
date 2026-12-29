@@ -19,12 +19,15 @@ final class SettingsWindowController {
             let hosting = NSHostingController(rootView: VStack(spacing: 0) {
                 ScrollView { SettingsView() }
                 SettingsFooter()
-            }.frame(width: 520, height: min(ideal, room)))
+            }.frame(width: 520))
+            // The window sets the height. A fixed one here would reach under the title bar and cut off the footer.
+            hosting.sizingOptions = []
             let window = NSWindow(contentViewController: hosting)
             window.title = "Notchamic"
             window.styleMask = [.titled, .closable, .fullSizeContentView]
             window.titlebarAppearsTransparent = true
             window.isReleasedWhenClosed = false
+            window.setContentSize(NSSize(width: 520, height: min(ideal, room)))
             window.center()
             self.window = window
             // Let go of it, so that nothing keeps checking permissions for a window that is gone.
@@ -193,14 +196,24 @@ struct SettingsView: View {
             }
 
             GroupBox("Updates") {
-                HStack {
-                    Toggle("Look for a new version once a day", isOn: $settings.updateChecks)
-                    Spacer()
-                    if let version = updates.available {
-                        Button("Update to \(version)…") { updates.openUpdater() }.buttonStyle(.borderedProminent).tint(.brand)
-                    } else {
-                        Button("Check for updates…") { updates.openUpdater() }
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 1) {
+                            Text("Installed: Notchamic \(UpdateChecker.current)").fontWeight(.semibold)
+                            if let version = updates.available {
+                                Text("Notchamic \(version) is available").font(.caption).foregroundStyle(Color.brand)
+                            } else if let date = updates.lastCheck {
+                                Text("Last checked \(date.formatted(date: .abbreviated, time: .shortened))").font(.caption).foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        if let version = updates.available {
+                            Button("Update to \(version)…") { updates.openUpdater() }.buttonStyle(.borderedProminent).tint(.brand)
+                        } else {
+                            Button("Check for updates…") { updates.openUpdater() }
+                        }
                     }
+                    Toggle("Look for a new version twice a day and tell me in the notch", isOn: $settings.updateChecks)
                 }
                 .padding(8)
             }

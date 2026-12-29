@@ -165,8 +165,8 @@ Updates from inside the app are checked with a signature of their own and don't 
 | **Update** | In the app, or `brew upgrade --cask notchamic` | In the app |
 | **Remove** | `brew uninstall --cask notchamic` | Quit it and delete the app |
 
-**Updates:** Notchamic looks once a day for a new version and tells you in the notch. Click the message, then **Install Update**.
-Settings has a button to look right away, and a switch to turn the daily check off. Versions before 1.0.2 can't do this yet,
+**Updates:** Notchamic looks twice a day for a new version and tells you in the notch. Click the message, or **Update** at the top of the open notch, then **Install Update**.
+Settings shows the installed version, a button to look right away, and a switch to turn the check off. Versions before 1.0.2 can't do this yet,
 so replace those once by hand or with Homebrew.
 
 Your settings and notes stay in both cases. `brew uninstall --zap --cask notchamic` removes those too.
@@ -213,7 +213,7 @@ without any permission. Only these ask, and only after you click them:
 
 ### Privacy
 
-Notchamic has no account. By itself it goes online for one thing only: once a day it reads the version number
+Notchamic has no account. By itself it goes online for one thing only: twice a day it reads the version number
 of the newest release from its website on GitHub, and you can turn that off in Settings. (After **Connect**, see
 [Help](#help), it also loads covers from the picture servers of Spotify and YouTube.) Notes, clips and settings stay on your Mac.
 Claude Code and Codex logs are read there to add up usage, and never sent.

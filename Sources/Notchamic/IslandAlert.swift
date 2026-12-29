@@ -9,6 +9,10 @@ struct IslandAlert: Identifiable {
     let detail: String
     /// Runs when the alert is clicked.
     var action: (@MainActor () -> Void)?
+    /// Seconds until it leaves.
+    var visibleTime: TimeInterval = 4.5
+    /// Runs when it appears. It may never do so, see `AlertCenter`.
+    var onShow: (@MainActor () -> Void)?
 }
 
 /// Shows alerts one after another. While the dashboard is open they wait, and are dropped
@@ -16,7 +20,6 @@ struct IslandAlert: Identifiable {
 @MainActor
 final class AlertCenter: ObservableObject {
     nonisolated static let size = CGSize(width: 340, height: 50)
-    private static let visibleTime: TimeInterval = 4.5
     private static let staleAfter: TimeInterval = 20
 
     @Published private(set) var current: IslandAlert?
@@ -55,16 +58,19 @@ final class AlertCenter: ObservableObject {
         guard current == nil, !isBlocked, timer == nil else { return }
         waiting.removeAll { Date().timeIntervalSince($0.posted) > Self.staleAfter }
         guard !waiting.isEmpty else { return }
-        current = waiting.removeFirst().alert
+        let alert = waiting.removeFirst().alert
+        current = alert
         shownAt = Date()
+        alert.onShow?()
         timer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }
         }
     }
 
     private func tick() {
-        if isHeld { shownAt = max(shownAt, Date().addingTimeInterval(-Self.visibleTime + 1.5)) }
-        guard Date().timeIntervalSince(shownAt) > Self.visibleTime else { return }
+        let visibleTime = current?.visibleTime ?? 0
+        if isHeld { shownAt = max(shownAt, Date().addingTimeInterval(-visibleTime + 1.5)) }
+        guard Date().timeIntervalSince(shownAt) > visibleTime else { return }
         dismiss()
         guard !waiting.isEmpty else { return }
         // Let the shape fold back before the next one.

@@ -167,17 +167,43 @@ struct NotchHubView: View {
 
             Spacer(minLength: 0)
 
-            HStack(spacing: 10) {
-                BatteryBadge(battery: models.battery)
-                iconButton("gearshape", help: updates.available.map { "Settings. Notchamic \($0) is available" } ?? "Notchamic settings", action: onOpenSettings)
-                    .overlay(alignment: .topTrailing) {
-                        if updates.available != nil { Circle().fill(Color.brand).frame(width: 7, height: 7).allowsHitTesting(false) }
-                    }
-                iconButton("xmark", help: "Close", action: onClose)
+            // With the Update button there may be too little room next to the camera for the percentage.
+            ViewThatFits(in: .horizontal) {
+                headerEnd(showsPercent: true)
+                headerEnd(showsPercent: false)
             }
+            .frame(width: expandedSize.width / 2 - geometry.headerGap - 26, alignment: .trailing)
             .padding(.trailing, 26)
         }
         .frame(height: geometry.headerHeight)
+    }
+
+    private func headerEnd(showsPercent: Bool) -> some View {
+        HStack(spacing: 10) {
+            if let version = updates.available { updateButton(version) }
+            BatteryBadge(battery: models.battery, showsPercent: showsPercent)
+            iconButton("gearshape", help: "Notchamic settings", action: onOpenSettings)
+            iconButton("xmark", help: "Close", action: onClose)
+        }
+    }
+
+    /// Stays on every page until the new version is installed or skipped.
+    private func updateButton(_ version: String) -> some View {
+        Button {
+            onClose()
+            updates.openUpdater()
+        } label: {
+            Text("Update")
+                .font(.system(size: 11, weight: .bold))
+                .foregroundStyle(.white)
+                .fixedSize()
+                .padding(.horizontal, 9)
+                .frame(height: 20)
+                .background(Capsule().fill(Color.brand))
+        }
+        .buttonStyle(.plain)
+        .help("Notchamic \(version) is available. Click to see what's new and update.")
+        .accessibilityLabel("Update to Notchamic \(version)")
     }
 
     private func pageButton(_ page: NotchPage) -> some View {
@@ -244,18 +270,22 @@ struct NotchHubView: View {
 
 private struct BatteryBadge: View {
     @ObservedObject var battery: BatteryMonitor
+    let showsPercent: Bool
 
     var body: some View {
         if let percent = battery.percent {
             HStack(spacing: 4) {
-                Text("\(percent)%")
-                    .font(.system(size: 11, weight: .semibold))
-                    .monospacedDigit()
+                if showsPercent {
+                    Text("\(percent)%")
+                        .font(.system(size: 11, weight: .semibold))
+                        .monospacedDigit()
+                }
                 Image(systemName: battery.isCharging ? "battery.100percent.bolt" : symbol(for: percent))
                     .font(.system(size: 13))
                     .foregroundStyle(battery.isCharging ? Color.green : (percent <= 20 ? Color.red : Color.white))
             }
             .foregroundStyle(Color.white.opacity(0.8))
+            .help("Battery at \(percent)%")
         }
     }
 
