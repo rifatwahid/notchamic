@@ -5,22 +5,27 @@ IMPORTANT: This file was signed by Sparkle. Any modifications to this file requi
         <title>Notchamic</title>
         <item>
             <title>1.0.5</title>
-            <pubDate>Tue, 29 Dec 2026 12:13:11 +0000</pubDate>
+            <pubDate>Tue, 29 Dec 2026 12:36:55 +0000</pubDate>
             <link>https://rifatwahid.github.io/notchamic/</link>
-            <sparkle:version>11</sparkle:version>
+            <sparkle:version>12</sparkle:version>
             <sparkle:shortVersionString>1.0.5</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
             <description sparkle:format="markdown"><![CDATA[
 ### New
 - **Music from any website.** The music card now shows whatever macOS shows in Control Center, from any site and any browser, still without a permission. New are live streams such as web radio and Twitch, private windows in Safari and Orion, and pages without a title.
 - Buttons that a site doesn't offer are greyed out, as macOS does it. Without a cover you see the app's icon.
+- **An Update button in the open notch.** It stays there, on every page, until you have the newest version.
+- **You hear about updates sooner.** Notchamic now looks twice a day instead of once.
+- Settings shows the installed version next to the update button, and when it last looked for a new one.
 
 ### Fixed
-- On older macOS versions the music card could stay empty. Notchamic now asks those versions directly, without "Connect".]]></description>
-            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.5/Notchamic.dmg" type="application/octet-stream" sparkle:edSignature="e/fIhVNi7pHuxg1WirurvPVI3shNt/7H+Kah6yUnJWkxDyDUQNHCIp/ZFZC62BrVMuszHHse646XbCF9aBFUBg==" length="5065262"></enclosure>
+- On older macOS versions the music card could stay empty. Notchamic now asks those versions directly, without "Connect".
+- The message about a new version could go unnoticed, because it also came while the Mac was locked or nobody was there. It now waits until you use your Mac, and stays longer.
+- On smaller screens, the last line of Settings was cut off.]]></description>
+            <enclosure url="https://github.com/rifatwahid/notchamic/releases/download/v1.0.5/Notchamic.dmg" type="application/octet-stream" sparkle:edSignature="rpE0pWfw5UfE1yVzW6PG3eHRQaPJ2Xp23uGguZze3+2z+4FEnDnZIRCu76XlkUhUt/e7A5p0CLvyBinco7vBDQ==" length="5082606"></enclosure>
         </item>
     </channel>
 </rss><!-- sparkle-signatures:
-edSignature: tUnta+XtPBGiQ5g/LuQW8/Nhl5Ao5YevLwHjyjo+Qcw+SPfcGxlcFmkOblDE5pOeEhwaOaADAhkk4JXbsW1RBg==
-length: 1721
+edSignature: dS5psrnbCwFdO0B1qAr7Gej8D9jwInb8iDGHASox3U46XQOiwbzjzfzVcMzJB9vams34Aq+xalB5pgf93i1XAw==
+length: 2257
 -->
